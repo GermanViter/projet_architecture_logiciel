@@ -27,6 +27,7 @@ public final class Hero {
     private static final int STARTING_EXPERIENCE = 0;
     private static final int UNARMED_DAMAGE = 1;
 
+    private final HeroId id;
     private final HeroName name;
     private final List<Characteristic> characteristics;
     private final Inventory inventory;
@@ -38,6 +39,7 @@ public final class Hero {
     private Armor equippedArmor;
 
     public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role, Inventory inventory) {
+        this.id = HeroId.generate();
         this.name = name;
         this.characteristics = characteristics != null ? new ArrayList<>(characteristics) : new ArrayList<>();
         this.role = role;
@@ -113,6 +115,10 @@ public final class Hero {
             return UNARMED_DAMAGE;
         }
         return equippedWeapon.getDamage().roll(roller);
+    }
+
+    public HeroId id() {
+        return id;
     }
 
     public HeroName name() {
