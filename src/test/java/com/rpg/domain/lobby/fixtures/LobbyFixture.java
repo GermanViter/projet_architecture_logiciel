@@ -9,7 +9,7 @@ import com.rpg.domain.player.fixtures.PseudonymFixture;
 import java.util.List;
 
 public final class LobbyFixture {
-    public static final int MIN_PLAYERS = 1;
+    public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 4;
     public static final String UNKNOWN_LOBBY_ID = "an-unknown-lobby";
     private static final String GUEST_PSEUDONYM_PREFIX = "Guest";

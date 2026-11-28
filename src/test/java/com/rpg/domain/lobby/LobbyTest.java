@@ -4,6 +4,7 @@ import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
+import com.rpg.domain.lobby.exceptions.NotEnoughPlayersException;
 import com.rpg.domain.lobby.exceptions.NotHostException;
 import com.rpg.domain.lobby.exceptions.PlayerAlreadyMemberException;
 import com.rpg.domain.lobby.exceptions.PlayerNotInLobbyException;
@@ -315,12 +316,38 @@ class LobbyTest {
     }
 
     @Test
-    void startGame_hostAloneWithAHero_startsTheGame() {
+    void startGame_minimumPlayersWithHeroes_startsTheGame() {
         Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS);
 
         lobby.startGame(aPseudonym());
 
         assertThat(lobby.status()).isEqualTo(LobbyStatus.STARTED);
+    }
+
+    @Test
+    void startGame_hostAloneWithAHero_isRefusedAndLobbyStaysOpen() {
+        Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS - 1);
+
+        assertThrows(NotEnoughPlayersException.class, () -> lobby.startGame(aPseudonym()));
+
+        assertThat(lobby.status()).isEqualTo(LobbyStatus.OPEN);
+    }
+
+    @Test
+    void startGame_hostAloneWithoutAHero_isRefusedForLackOfPlayers() {
+        Lobby lobby = aLobby();
+
+        assertThrows(NotEnoughPlayersException.class, () -> lobby.startGame(aPseudonym()));
+    }
+
+    @Test
+    void join_afterLaunchRefusedForLackOfPlayers_isAccepted() {
+        Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS - 1);
+        assertThrows(NotEnoughPlayersException.class, () -> lobby.startGame(aPseudonym()));
+
+        lobby.join(anotherPseudonym());
+
+        assertThat(lobby.hasMember(anotherPseudonym())).isTrue();
     }
 
     @Test
