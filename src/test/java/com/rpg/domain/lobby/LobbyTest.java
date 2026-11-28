@@ -1,6 +1,7 @@
 package com.rpg.domain.lobby;
 
 import com.rpg.domain.hero.HeroName;
+import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
@@ -389,10 +390,18 @@ class LobbyTest {
     }
 
     @Test
-    void startGame_alreadyStarted_isRefused() {
+    void startGame_alreadyStarted_isRefusedAsAlreadyStarted() {
         Lobby lobby = aStartedLobby();
 
-        assertThrows(LobbyNotOpenException.class, () -> lobby.startGame(aPseudonym()));
+        assertThrows(GameAlreadyStartedException.class, () -> lobby.startGame(aPseudonym()));
+    }
+
+    @Test
+    void startGame_alreadyStartedByANonHostMember_isRefusedAsNotHost() {
+        Lobby lobby = aLobbyWithTwoReadyPlayers();
+        lobby.startGame(aPseudonym());
+
+        assertThrows(NotHostException.class, () -> lobby.startGame(anotherPseudonym()));
     }
 
     @Test

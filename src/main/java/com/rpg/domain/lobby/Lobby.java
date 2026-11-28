@@ -2,6 +2,7 @@ package com.rpg.domain.lobby;
 
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
+import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
@@ -80,6 +81,7 @@ public final class Lobby {
 
     public synchronized void startGame(Pseudonym requester) {
         ensureIsHost(requester);
+        ensureGameHasNotStarted();
         ensureIsOpen();
         ensureEnoughPlayers();
         ensureEveryMemberIsReady();
@@ -123,6 +125,12 @@ public final class Lobby {
     private void ensureIsOpen() {
         if (status != LobbyStatus.OPEN) {
             throw new LobbyNotOpenException();
+        }
+    }
+
+    private void ensureGameHasNotStarted() {
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
         }
     }
 
