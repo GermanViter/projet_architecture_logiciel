@@ -26,11 +26,14 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.concurrency.ConcurrentAttempts.runAtOnce;
 import static com.rpg.domain.hero.fixtures.HeroFixture.HERO_NAME;
 import static com.rpg.domain.hero.fixtures.HeroFixture.OTHER_HERO_NAME;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.MAX_PLAYERS;
@@ -55,6 +58,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class StartGameUseCaseTest {
+    private static final long ONE_SUCCESS = 1;
+    private static final long ONE_REFUSAL = 1;
+
     @Mock
     private SessionRepository sessions;
 
@@ -134,6 +140,22 @@ class StartGameUseCaseTest {
 
         assertThrows(GameAlreadyStartedException.class, () -> useCase.execute(startCommandFor(lobby)));
 
+        verify(games).addGame(any());
+    }
+
+    @Test
+    void execute_hostLaunchingTwiceAtOnce_savesExactlyOneGame() throws InterruptedException {
+        Lobby lobby = aLobbyWithTwoReadyPlayers();
+        whenTokenBelongsToAPlayer();
+        whenLobbyIsStored(lobby);
+
+        List<Throwable> outcomes = runAtOnce(
+                () -> useCase.execute(startCommandFor(lobby)),
+                () -> useCase.execute(startCommandFor(lobby)));
+
+        assertThat(outcomes.stream().filter(Objects::isNull).count()).isEqualTo(ONE_SUCCESS);
+        assertThat(outcomes.stream().filter(GameAlreadyStartedException.class::isInstance).count())
+                .isEqualTo(ONE_REFUSAL);
         verify(games).addGame(any());
     }
 
