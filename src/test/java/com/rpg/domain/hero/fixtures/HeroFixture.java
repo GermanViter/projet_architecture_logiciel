@@ -17,6 +17,8 @@ public final class HeroFixture {
     public static final List<String> DISTINCT_HERO_NAMES =
             List.of(HERO_NAME, OTHER_HERO_NAME, "Brunhild", "Grukk");
     public static final int AVERAGE_SCORE = 10;
+    public static final int STARTING_LEVEL = 1;
+    public static final int MAX_HIT_POINTS = 12;
 
     private HeroFixture() {}
 
