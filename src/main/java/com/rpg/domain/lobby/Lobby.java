@@ -1,5 +1,7 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.game.Game;
+import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
@@ -79,13 +81,15 @@ public final class Lobby {
         members.set(members.indexOf(member), member.withHero(hero));
     }
 
-    public synchronized void startGame(Pseudonym requester) {
+    public synchronized Game startGame(Pseudonym requester) {
         ensureIsHost(requester);
         ensureGameHasNotStarted();
         ensureIsOpen();
         ensureEnoughPlayers();
         ensureEveryMemberIsReady();
+        Game game = Game.startedFrom(id, participants());
         status = LobbyStatus.STARTED;
+        return game;
     }
 
     public synchronized boolean hasMember(Pseudonym pseudonym) {
@@ -110,6 +114,10 @@ public final class Lobby {
 
     public synchronized boolean isJoinable() {
         return status == LobbyStatus.OPEN && availableSeats() > 0;
+    }
+
+    private List<Participant> participants() {
+        return members.stream().map(LobbyMember::asParticipant).toList();
     }
 
     private Optional<Pseudonym> currentHost() {

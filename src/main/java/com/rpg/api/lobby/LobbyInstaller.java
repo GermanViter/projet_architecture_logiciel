@@ -10,6 +10,7 @@ import com.rpg.application.lobby.ListLobbiesUseCase;
 import com.rpg.application.lobby.SelectHeroUseCase;
 import com.rpg.application.lobby.StartGameUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
@@ -21,11 +22,14 @@ public final class LobbyInstaller {
     private final PlayerRepository players;
     private final SessionRepository sessions;
     private final HeroRepository heroes;
+    private final GameRepository games;
 
-    public LobbyInstaller(PlayerRepository players, SessionRepository sessions, HeroRepository heroes) {
+    public LobbyInstaller(PlayerRepository players, SessionRepository sessions, HeroRepository heroes,
+                          GameRepository games) {
         this.players = players;
         this.sessions = sessions;
         this.heroes = heroes;
+        this.games = games;
     }
 
     public void install(ResourceConfig config) {
@@ -37,7 +41,7 @@ public final class LobbyInstaller {
         ListLobbiesUseCase listLobbies = new ListLobbiesUseCase(lobbyRegistry);
         GetLobbyDetailsUseCase getLobbyDetails = new GetLobbyDetailsUseCase(lobbyRegistry);
         SelectHeroUseCase selectHero = new SelectHeroUseCase(connectedPlayers, lobbyRegistry, heroes);
-        StartGameUseCase startGame = new StartGameUseCase(connectedPlayers, lobbyRegistry);
+        StartGameUseCase startGame = new StartGameUseCase(connectedPlayers, lobbyRegistry, games);
 
         config.register(new AbstractBinder() {
             @Override
