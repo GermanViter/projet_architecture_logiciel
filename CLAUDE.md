@@ -251,9 +251,8 @@ part of the project, rather than assuming its content from memory:
   explains *why*, not *how* — the diff already shows how. Reference the
   issue when relevant (`Closes #1234`).
 - **Before opening a PR**: code compiles, branch is rebased on top of
-  current `develop`, commits follow Conventional Commits, the PR is small
-  and focused on one subject (ideally under ~400 changed lines — a small PR
-  gets reviewed in 10 minutes, a giant one waits days).
+  current `develop`, commits follow Conventional Commits, the PR is focused
+  on one subject and has at least 100 changed lines (no maximum).
 - **PR description**: what changed and *why* (not just a line-by-line diff
   recap), how to test it, and `Closes #<issue>`. Use the `pr-description`
   skill for this.
