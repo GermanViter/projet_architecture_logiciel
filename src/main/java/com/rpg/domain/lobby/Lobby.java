@@ -5,6 +5,7 @@ import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
+import com.rpg.domain.lobby.exceptions.NotEnoughPlayersException;
 import com.rpg.domain.lobby.exceptions.NotHostException;
 import com.rpg.domain.lobby.exceptions.PlayerAlreadyMemberException;
 import com.rpg.domain.lobby.exceptions.PlayerNotInLobbyException;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 public final class Lobby {
+    private static final int MIN_PLAYERS_TO_START = 2;
     private static final int MAX_PLAYERS = 4;
 
     private final LobbyId id;
@@ -79,6 +81,7 @@ public final class Lobby {
     public synchronized void startGame(Pseudonym requester) {
         ensureIsHost(requester);
         ensureIsOpen();
+        ensureEnoughPlayers();
         ensureEveryMemberIsReady();
         status = LobbyStatus.STARTED;
     }
@@ -131,6 +134,12 @@ public final class Lobby {
 
     private boolean isHostedBy(Pseudonym requester) {
         return !members.isEmpty() && host().equals(requester);
+    }
+
+    private void ensureEnoughPlayers() {
+        if (members.size() < MIN_PLAYERS_TO_START) {
+            throw new NotEnoughPlayersException();
+        }
     }
 
     private void ensureEveryMemberIsReady() {

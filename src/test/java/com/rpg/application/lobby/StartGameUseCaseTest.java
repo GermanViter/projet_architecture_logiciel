@@ -6,6 +6,7 @@ import com.rpg.domain.lobby.LobbyId;
 import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.lobby.LobbyStatus;
 import com.rpg.domain.lobby.exceptions.LobbyNotFoundException;
+import com.rpg.domain.lobby.exceptions.NotEnoughPlayersException;
 import com.rpg.domain.lobby.exceptions.NotHostException;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
@@ -74,6 +75,18 @@ class StartGameUseCaseTest {
                 () -> useCase.execute(startCommandFor(lobbyHostedByAnotherPlayer)));
 
         assertThat(lobbyHostedByAnotherPlayer.status()).isEqualTo(LobbyStatus.OPEN);
+    }
+
+    @Test
+    void execute_hostAlone_isRefusedAndLobbyStaysOpen() {
+        Lobby lobbyWithOnlyItsHost = aLobbyReadyToStartWithMembers(MIN_PLAYERS - 1);
+        whenTokenBelongsToAPlayer();
+        whenLobbyIsStored(lobbyWithOnlyItsHost);
+
+        assertThrows(NotEnoughPlayersException.class,
+                () -> useCase.execute(startCommandFor(lobbyWithOnlyItsHost)));
+
+        assertThat(lobbyWithOnlyItsHost.status()).isEqualTo(LobbyStatus.OPEN);
     }
 
     @Test
