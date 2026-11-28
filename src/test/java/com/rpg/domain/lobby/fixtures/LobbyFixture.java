@@ -32,6 +32,14 @@ public final class LobbyFixture {
         return lobby;
     }
 
+    public static Lobby aLobbyWithTwoReadyPlayers() {
+        Lobby lobby = aLobby();
+        lobby.join(PseudonymFixture.anotherPseudonym());
+        lobby.selectHero(PseudonymFixture.aPseudonym(), HeroFixture.aHero());
+        lobby.selectHero(PseudonymFixture.anotherPseudonym(), HeroFixture.anotherHero());
+        return lobby;
+    }
+
     public static Lobby aLobbyReadyToStartWithMembers(int memberCount) {
         Lobby lobby = aLobbyWithMembers(memberCount);
         List<LobbyMember> members = lobby.members();

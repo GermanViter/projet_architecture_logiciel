@@ -24,6 +24,7 @@ import static com.rpg.domain.lobby.fixtures.LobbyFixture.MIN_PLAYERS;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobby;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobbyReadyToStartWithMembers;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobbyWithMembers;
+import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobbyWithTwoReadyPlayers;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.aPseudonym;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.aThirdPseudonym;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.anotherPseudonym;
@@ -343,9 +344,7 @@ class LobbyTest {
 
     @Test
     void startGame_byAMemberWhoIsNotTheHost_isRefusedAndLobbyStaysOpen() {
-        Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS);
-        lobby.join(anotherPseudonym());
-        lobby.selectHero(anotherPseudonym(), anotherHero());
+        Lobby lobby = aLobbyWithTwoReadyPlayers();
 
         assertThrows(NotHostException.class, () -> lobby.startGame(anotherPseudonym()));
 
@@ -354,7 +353,7 @@ class LobbyTest {
 
     @Test
     void startGame_afterTheLastMemberLeft_isRefusedAndLobbyStaysClosed() {
-        Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS);
+        Lobby lobby = aLobby();
         lobby.leave(aPseudonym());
 
         assertThrows(NotHostException.class, () -> lobby.startGame(aPseudonym()));
