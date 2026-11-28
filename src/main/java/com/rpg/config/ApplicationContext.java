@@ -1,6 +1,7 @@
 package com.rpg.config;
 
 import com.rpg.api.FallbackExceptionMapper;
+import com.rpg.api.JsonbContextResolver;
 import com.rpg.api.lobby.LobbyInstaller;
 import com.rpg.api.player.PlayerInstaller;
 import com.rpg.api.session.SessionInstaller;
@@ -40,6 +41,7 @@ public final class ApplicationContext {
         new LobbyInstaller(playerRegistry, sessionRegistry, StarterHeroCatalogue.create())
                 .install(resourceConfig);
         resourceConfig.register(new FallbackExceptionMapper());
+        resourceConfig.register(new JsonbContextResolver());
 
         return resourceConfig;
     }
