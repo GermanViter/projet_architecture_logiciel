@@ -39,12 +39,12 @@ public final class Hero {
     private Weapon equippedWeapon;
     private Armor equippedArmor;
 
-    public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role, Inventory inventory) {
+    public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role) {
         this.id = HeroId.generate();
         this.name = name;
         this.characteristics = characteristics != null ? new ArrayList<>(characteristics) : new ArrayList<>();
         this.role = role;
-        this.inventory = inventory;
+        this.inventory = new Inventory();
         this.level = STARTING_LEVEL;
         this.experience = STARTING_EXPERIENCE;
         this.equippedWeapon = null;

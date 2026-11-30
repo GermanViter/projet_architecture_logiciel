@@ -7,7 +7,6 @@ import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.item.Armor;
-import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
 
 import java.util.Arrays;
@@ -36,7 +35,7 @@ public final class HeroFixture {
     }
 
     public static Hero aHeroNamed(String name) {
-        return new Hero(new HeroName(name), averageCharacteristics(), new Warrior(), new Inventory());
+        return new Hero(new HeroName(name), averageCharacteristics(), new Warrior());
     }
 
     public static Hero aHeroOwning(Item... items) {
@@ -44,11 +43,11 @@ public final class HeroFixture {
     }
 
     public static Hero aRangerOwning(Item... items) {
-        return owning(new Hero(new HeroName(HERO_NAME), averageCharacteristics(), new Ranger(), new Inventory()), items);
+        return owning(new Hero(new HeroName(HERO_NAME), averageCharacteristics(), new Ranger()), items);
     }
 
     public static Hero aHeroWithDexterity(int dexterity) {
-        return new Hero(new HeroName(HERO_NAME), averageCharacteristicsWithDexterity(dexterity), new Warrior(), new Inventory());
+        return new Hero(new HeroName(HERO_NAME), averageCharacteristicsWithDexterity(dexterity), new Warrior());
     }
 
     public static Hero aHeroWithDexterityWearing(int dexterity, Armor armor) {
@@ -58,7 +57,7 @@ public final class HeroFixture {
     }
 
     public static Hero aHeroWithoutCharacteristics() {
-        return new Hero(new HeroName(HERO_NAME), List.of(), new Warrior(), new Inventory());
+        return new Hero(new HeroName(HERO_NAME), List.of(), new Warrior());
     }
 
     private static Hero owning(Hero hero, Item... items) {
