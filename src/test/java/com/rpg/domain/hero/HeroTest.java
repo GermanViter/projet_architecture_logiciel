@@ -665,6 +665,17 @@ class HeroTest {
     }
 
     @Test
+    void attack_anotherHeroWithTheSameName_isAValidTarget() {
+        Hero hero = aHero();
+        Hero namesake = aHero();
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
+
+        AttackResult result = hero.attack(namesake, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
+    }
+
+    @Test
     void attack_attackerAndTargetBothAtZeroHitPoints_isRefusedForTheAttackerFirst() {
         Hero attacker = aStrongWarriorWithALongsword();
         attacker.takeDamage(attacker.maxHp());
