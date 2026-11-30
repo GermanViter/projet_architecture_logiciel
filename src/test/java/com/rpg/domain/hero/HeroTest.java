@@ -64,6 +64,8 @@ class HeroTest {
     private static final int STRONG_FISTS_DAMAGE = 6;
     private static final int NIMBLE_DAGGER_ATTACK_TOTAL = 18;
     private static final int NIMBLE_DAGGER_DAMAGE = 5;
+    private static final int HIGHEST_NON_CRITICAL_ROLL = 19;
+    private static final int LOWEST_DAMAGE_ROLL = 1;
 
     @Test
     void id_twoHeroesWithTheSameName_areDistinct() {
@@ -602,6 +604,31 @@ class HeroTest {
 
         assertThat(result.attackTotal()).isEqualTo(NIMBLE_DAGGER_ATTACK_TOTAL);
         assertThat(result.damage()).isEqualTo(NIMBLE_DAGGER_DAMAGE);
+    }
+
+    @Test
+    void attack_hitWithAModifierLowerThanTheDamageRoll_dealsNoDamageInsteadOfHealing() {
+        Hero attacker = aHeroWithStrength(MINIMUM_SCORE);
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, HIGHEST_NON_CRITICAL_ROLL).andRolling(D4, LOWEST_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
+        assertThat(result.damage()).isEqualTo(NO_DAMAGE);
+        assertThat(target.currentHp()).isEqualTo(target.maxHp());
+    }
+
+    @Test
+    void attack_criticalHitWithAModifierLowerThanTheDamageRolls_dealsNoDamageInsteadOfHealing() {
+        Hero attacker = aHeroWithStrength(MINIMUM_SCORE);
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, NATURAL_TWENTY).andRolling(D4, LOWEST_DAMAGE_ROLL, LOWEST_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.damage()).isEqualTo(NO_DAMAGE);
+        assertThat(target.currentHp()).isEqualTo(target.maxHp());
     }
 
     private static Hero aStrongWarriorWithALongsword() {

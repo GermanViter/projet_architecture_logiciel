@@ -7,7 +7,7 @@ public enum AttackOutcome {
     HIT {
         @Override
         int rollDamage(Dice damage, int modifier, DiceRoller roller) {
-            return damage.roll(roller) + modifier;
+            return Math.max(NO_DAMAGE, damage.roll(roller) + modifier);
         }
     },
     MISS {
