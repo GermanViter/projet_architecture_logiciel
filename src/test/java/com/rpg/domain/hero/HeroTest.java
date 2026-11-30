@@ -31,6 +31,7 @@ class HeroTest {
     private static final int LEATHER_WITH_AVERAGE_DEXTERITY = 11;
     private static final int LEATHER_WITH_HIGH_DEXTERITY = 13;
     private static final int CHAIN_MAIL_WITH_ANY_DEXTERITY = 16;
+    private static final int LAST_HIT_POINT = 1;
 
     @Test
     void id_twoHeroesWithTheSameName_areDistinct() {
@@ -343,6 +344,30 @@ class HeroTest {
         hero.equipArmor(leatherArmor);
 
         assertThat(hero.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void unequipWeapon_heroWithOneHitPointLeft_isNoLongerWorn() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+        hero.equipWeapon(dagger);
+        hero.takeDamage(hero.maxHp() - LAST_HIT_POINT);
+
+        hero.unequipWeapon();
+
+        assertThat(hero.equippedWeapon()).isEmpty();
+    }
+
+    @Test
+    void unequipArmor_heroWithOneHitPointLeft_isNoLongerWorn() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        hero.takeDamage(hero.maxHp() - LAST_HIT_POINT);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
     }
 
     @Test
