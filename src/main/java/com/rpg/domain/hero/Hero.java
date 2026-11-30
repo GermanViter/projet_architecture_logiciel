@@ -129,7 +129,20 @@ public final class Hero {
     }
 
     public AttackResult attack(Hero target, DiceRoller roller) {
+        ensureCanAttack(target);
         return wornAttack().against(target, roller);
+    }
+
+    private void ensureCanAttack(Hero target) {
+        if (isDefeated()) {
+            throw new HeroOutOfCombatException(name);
+        }
+        if (target.isDefeated()) {
+            throw new TargetOutOfCombatException(target.name);
+        }
+        if (id.equals(target.id)) {
+            throw new InvalidTargetException(name);
+        }
     }
 
     private Attack wornAttack() {

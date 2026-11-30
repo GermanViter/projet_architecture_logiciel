@@ -3,6 +3,9 @@ package com.rpg.domain.hero;
 import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.exceptions.ClassRestrictionException;
+import com.rpg.domain.hero.exceptions.HeroOutOfCombatException;
+import com.rpg.domain.hero.exceptions.InvalidTargetException;
+import com.rpg.domain.hero.exceptions.TargetOutOfCombatException;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.Weapon;
 import com.rpg.domain.item.exceptions.ItemNotOwnedException;
@@ -629,6 +632,51 @@ class HeroTest {
 
         assertThat(result.damage()).isEqualTo(NO_DAMAGE);
         assertThat(target.currentHp()).isEqualTo(target.maxHp());
+    }
+
+    @Test
+    void attack_attackerAtZeroHitPoints_isRefusedAndTheTargetKeepsItsHitPoints() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        attacker.takeDamage(attacker.maxHp());
+        Hero target = aHero();
+        DiceRoller roller = aCriticalHitWithALongsword();
+
+        assertThrows(HeroOutOfCombatException.class, () -> attacker.attack(target, roller));
+        assertThat(target.currentHp()).isEqualTo(target.maxHp());
+    }
+
+    @Test
+    void attack_targetAtZeroHitPoints_isRefused() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHero();
+        target.takeDamage(target.maxHp());
+        DiceRoller roller = aCriticalHitWithALongsword();
+
+        assertThrows(TargetOutOfCombatException.class, () -> attacker.attack(target, roller));
+    }
+
+    @Test
+    void attack_heroAttackingItself_isRefusedAndKeepsItsHitPoints() {
+        Hero hero = aStrongWarriorWithALongsword();
+        DiceRoller roller = aCriticalHitWithALongsword();
+
+        assertThrows(InvalidTargetException.class, () -> hero.attack(hero, roller));
+        assertThat(hero.currentHp()).isEqualTo(hero.maxHp());
+    }
+
+    @Test
+    void attack_attackerAndTargetBothAtZeroHitPoints_isRefusedForTheAttackerFirst() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        attacker.takeDamage(attacker.maxHp());
+        Hero target = aHero();
+        target.takeDamage(target.maxHp());
+        DiceRoller roller = aCriticalHitWithALongsword();
+
+        assertThrows(HeroOutOfCombatException.class, () -> attacker.attack(target, roller));
+    }
+
+    private static DiceRoller aCriticalHitWithALongsword() {
+        return rolling(D20, NATURAL_TWENTY).andRolling(D8, STORY_DAMAGE_ROLL, SECOND_DAMAGE_ROLL);
     }
 
     private static Hero aStrongWarriorWithALongsword() {
