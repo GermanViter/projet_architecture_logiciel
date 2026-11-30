@@ -7,8 +7,13 @@ import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.domain.hero.fixtures.HeroFixture.HIGH_DEXTERITY;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LOW_DEXTERITY;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroOwning;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterity;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterityWearing;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithoutCharacteristics;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aRangerOwning;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aChainMail;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aLeatherArmor;
@@ -18,6 +23,12 @@ import static com.rpg.domain.item.fixtures.WeaponFixture.aLongsword;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HeroTest {
+    private static final int UNARMORED_WITH_LOW_DEXTERITY = 9;
+    private static final int UNARMORED_WITH_HIGH_DEXTERITY = 12;
+    private static final int UNARMORED_WITHOUT_DEXTERITY = 10;
+    private static final int LEATHER_WITH_LOW_DEXTERITY = 10;
+    private static final int LEATHER_WITH_HIGH_DEXTERITY = 13;
+    private static final int CHAIN_MAIL_WITH_ANY_DEXTERITY = 16;
 
     @Test
     void id_twoHeroesWithTheSameName_areDistinct() {
@@ -237,5 +248,54 @@ class HeroTest {
         Hero hero = aHeroOwning(bow);
 
         assertThrows(ClassRestrictionException.class, () -> hero.equip(bow));
+    }
+
+    @Test
+    void armorClass_noArmorWithLowDexterity_includesTheNegativeModifier() {
+        Hero hero = aHeroWithDexterity(LOW_DEXTERITY);
+
+        assertThat(hero.armorClass()).isEqualTo(UNARMORED_WITH_LOW_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_noArmorWithHighDexterity_includesThePositiveModifier() {
+        Hero hero = aHeroWithDexterity(HIGH_DEXTERITY);
+
+        assertThat(hero.armorClass()).isEqualTo(UNARMORED_WITH_HIGH_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_noArmorWithoutDexterity_countsNoModifier() {
+        Hero hero = aHeroWithoutCharacteristics();
+
+        assertThat(hero.armorClass()).isEqualTo(UNARMORED_WITHOUT_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_leatherArmorWithLowDexterity_includesTheNegativeModifier() {
+        Hero hero = aHeroWithDexterityWearing(LOW_DEXTERITY, aLeatherArmor());
+
+        assertThat(hero.armorClass()).isEqualTo(LEATHER_WITH_LOW_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_leatherArmorWithHighDexterity_includesThePositiveModifier() {
+        Hero hero = aHeroWithDexterityWearing(HIGH_DEXTERITY, aLeatherArmor());
+
+        assertThat(hero.armorClass()).isEqualTo(LEATHER_WITH_HIGH_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_chainMailWithLowDexterity_ignoresDexterity() {
+        Hero hero = aHeroWithDexterityWearing(LOW_DEXTERITY, aChainMail());
+
+        assertThat(hero.armorClass()).isEqualTo(CHAIN_MAIL_WITH_ANY_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_chainMailWithHighDexterity_ignoresDexterity() {
+        Hero hero = aHeroWithDexterityWearing(HIGH_DEXTERITY, aChainMail());
+
+        assertThat(hero.armorClass()).isEqualTo(CHAIN_MAIL_WITH_ANY_DEXTERITY);
     }
 }

@@ -7,6 +7,7 @@ import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.item.Armor;
+import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.Equipable;
 import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
@@ -165,6 +166,17 @@ public final class Hero {
 
     public int getInventorySize() {
         return inventory.size();
+    }
+
+    public int armorClass() {
+        ArmorCategory wornArmor = equippedArmor().map(Armor::getCategory).orElse(ArmorCategory.NONE);
+        return wornArmor.baseProtection() + dexterityArmorBonus(wornArmor);
+    }
+
+    private int dexterityArmorBonus(ArmorCategory wornArmor) {
+        return getCharacteristic(Characteristics.DEXTERITY)
+                .map(dexterity -> dexterity.armorBonus(wornArmor.allowsDexterityBonus()))
+                .orElse(0);
     }
 
     public int maxHp() {

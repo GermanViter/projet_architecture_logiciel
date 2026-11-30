@@ -17,11 +17,6 @@ public class Armor implements Equipable {
         this.category = Objects.requireNonNull(category, "Armor category cannot be null.");
     }
 
-    public int computeArmorClass(int dexterityModifier) {
-        int cappedDex = Math.min(dexterityModifier, category.maxDexBonus());
-        return category.baseProtection() + Math.max(0, cappedDex);
-    }
-
     @Override
     public String getName() {
         return name.value();

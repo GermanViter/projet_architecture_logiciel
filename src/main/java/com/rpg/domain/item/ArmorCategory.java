@@ -1,27 +1,23 @@
 package com.rpg.domain.item;
 
 public enum ArmorCategory {
-    NONE(10, Integer.MAX_VALUE),
-    LEATHER(11, Integer.MAX_VALUE),
-    CHAINMAIL(16, 0);
+    NONE(10, true),
+    LEATHER(11, true),
+    CHAINMAIL(16, false);
 
     private final int baseProtection;
-    private final int maxDexBonus;
+    private final boolean allowsDexterityBonus;
 
-    ArmorCategory(int baseProtection, int maxDexBonus) {
+    ArmorCategory(int baseProtection, boolean allowsDexterityBonus) {
         this.baseProtection = baseProtection;
-        this.maxDexBonus = maxDexBonus;
+        this.allowsDexterityBonus = allowsDexterityBonus;
     }
 
     public int baseProtection() {
         return baseProtection;
     }
 
-    public int maxDexBonus() {
-        return maxDexBonus;
-    }
-
     public boolean allowsDexterityBonus() {
-        return maxDexBonus > 0;
+        return allowsDexterityBonus;
     }
 }
