@@ -82,7 +82,6 @@ public class EquipmentDemo {
             System.out.println("ERROR: " + e.getMessage());
         }
 
-        // Test 5: Swap weapon — old one stays in inventory, size unchanged
         System.out.println("\n--- Test 5: Swap weapon ---");
         try {
             Weapon sword = new Weapon(new ItemName("Iron Sword"), WeaponCategory.SWORD);
