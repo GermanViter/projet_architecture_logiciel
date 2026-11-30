@@ -7,6 +7,7 @@ import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.domain.hero.fixtures.HeroFixture.AVERAGE_SCORE;
 import static com.rpg.domain.hero.fixtures.HeroFixture.HIGH_DEXTERITY;
 import static com.rpg.domain.hero.fixtures.HeroFixture.LOW_DEXTERITY;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
@@ -27,6 +28,7 @@ class HeroTest {
     private static final int UNARMORED_WITH_HIGH_DEXTERITY = 12;
     private static final int UNARMORED_WITHOUT_DEXTERITY = 10;
     private static final int LEATHER_WITH_LOW_DEXTERITY = 10;
+    private static final int LEATHER_WITH_AVERAGE_DEXTERITY = 11;
     private static final int LEATHER_WITH_HIGH_DEXTERITY = 13;
     private static final int CHAIN_MAIL_WITH_ANY_DEXTERITY = 16;
 
@@ -276,6 +278,13 @@ class HeroTest {
         Hero hero = aHeroWithDexterityWearing(LOW_DEXTERITY, aLeatherArmor());
 
         assertThat(hero.armorClass()).isEqualTo(LEATHER_WITH_LOW_DEXTERITY);
+    }
+
+    @Test
+    void armorClass_leatherArmorWithAverageDexterity_isTheLeatherBase() {
+        Hero hero = aHeroWithDexterityWearing(AVERAGE_SCORE, aLeatherArmor());
+
+        assertThat(hero.armorClass()).isEqualTo(LEATHER_WITH_AVERAGE_DEXTERITY);
     }
 
     @Test
