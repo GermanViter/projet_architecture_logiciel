@@ -1,5 +1,7 @@
 package com.rpg.domain.hero;
 
+import com.rpg.domain.dice.DiceRoller;
+import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.exceptions.ClassRestrictionException;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.Weapon;
@@ -7,15 +9,24 @@ import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.domain.dice.fixtures.StubDiceRoller.D20;
+import static com.rpg.domain.dice.fixtures.StubDiceRoller.D4;
+import static com.rpg.domain.dice.fixtures.StubDiceRoller.D8;
+import static com.rpg.domain.dice.fixtures.StubDiceRoller.rolling;
 import static com.rpg.domain.hero.fixtures.HeroFixture.AVERAGE_SCORE;
 import static com.rpg.domain.hero.fixtures.HeroFixture.HIGH_DEXTERITY;
+import static com.rpg.domain.hero.fixtures.HeroFixture.HIGH_STRENGTH;
 import static com.rpg.domain.hero.fixtures.HeroFixture.LOW_DEXTERITY;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroOwning;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterity;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterityWearing;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterityWielding;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithStrength;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithStrengthWielding;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithoutCharacteristics;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aRangerOwning;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aRangerWithDexterityWearing;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aChainMail;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aLeatherArmor;
 import static com.rpg.domain.item.fixtures.WeaponFixture.aBow;
@@ -32,6 +43,27 @@ class HeroTest {
     private static final int LEATHER_WITH_HIGH_DEXTERITY = 13;
     private static final int CHAIN_MAIL_WITH_ANY_DEXTERITY = 16;
     private static final int LAST_HIT_POINT = 1;
+    private static final int NO_HIT_POINTS = 0;
+    private static final int NO_DAMAGE = 0;
+    private static final int MINIMUM_SCORE = Characteristic.minimumCreationValue();
+    private static final int NATURAL_ONE = 1;
+    private static final int NATURAL_TWENTY = 20;
+    private static final int STORY_NATURAL_ROLL = 14;
+    private static final int STORY_ATTACK_TOTAL = 19;
+    private static final int STORY_TARGET_DEXTERITY = 16;
+    private static final int STORY_TARGET_ARMOR_CLASS = 14;
+    private static final int STORY_TARGET_HIT_POINTS_LEFT = 6;
+    private static final int STORY_DAMAGE_ROLL = 5;
+    private static final int STORY_DAMAGE = 8;
+    private static final boolean TARGET_DEFEATED = true;
+    private static final int ROLL_REACHING_STORY_ARMOR_CLASS = 9;
+    private static final int SECOND_DAMAGE_ROLL = 2;
+    private static final int CRITICAL_DAMAGE = 10;
+    private static final int HIT_POINTS_LEFT_AFTER_STORY_HIT = 4;
+    private static final int FOUR_SIDED_DAMAGE_ROLL = 3;
+    private static final int STRONG_FISTS_DAMAGE = 6;
+    private static final int NIMBLE_DAGGER_ATTACK_TOTAL = 18;
+    private static final int NIMBLE_DAGGER_DAMAGE = 5;
 
     @Test
     void id_twoHeroesWithTheSameName_areDistinct() {
@@ -460,5 +492,123 @@ class HeroTest {
         Hero hero = aHeroWithDexterityWearing(HIGH_DEXTERITY, aChainMail());
 
         assertThat(hero.armorClass()).isEqualTo(CHAIN_MAIL_WITH_ANY_DEXTERITY);
+    }
+
+    @Test
+    void attack_storyExample_hitsForEightDamageAndDefeatsTheTarget() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aNimbleRangerInLeather();
+        target.takeDamage(target.maxHp() - STORY_TARGET_HIT_POINTS_LEFT);
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result).isEqualTo(new AttackResult(STORY_NATURAL_ROLL, STORY_ATTACK_TOTAL,
+                STORY_TARGET_ARMOR_CLASS, AttackOutcome.HIT, STORY_DAMAGE, TARGET_DEFEATED));
+        assertThat(target.currentHp()).isEqualTo(NO_HIT_POINTS);
+    }
+
+    @Test
+    void attack_totalEqualToArmorClass_hits() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aNimbleRangerInLeather();
+        DiceRoller roller = rolling(D20, ROLL_REACHING_STORY_ARMOR_CLASS).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
+    }
+
+    @Test
+    void attack_totalOneBelowArmorClass_misses() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aNimbleRangerInLeather();
+        DiceRoller roller = rolling(D20, ROLL_REACHING_STORY_ARMOR_CLASS - 1).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.MISS);
+    }
+
+    @Test
+    void attack_miss_dealsNoDamage() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aNimbleRangerInLeather();
+        DiceRoller roller = rolling(D20, ROLL_REACHING_STORY_ARMOR_CLASS - 1).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.damage()).isEqualTo(NO_DAMAGE);
+        assertThat(target.currentHp()).isEqualTo(target.maxHp());
+    }
+
+    @Test
+    void attack_naturalOneWithTotalReachingArmorClass_isACriticalMissWithoutDamage() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHeroWithDexterity(MINIMUM_SCORE);
+        DiceRoller roller = rolling(D20, NATURAL_ONE).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.attackTotal()).isAtLeast(result.targetArmorClass());
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.CRITICAL_MISS);
+        assertThat(result.damage()).isEqualTo(NO_DAMAGE);
+        assertThat(target.currentHp()).isEqualTo(target.maxHp());
+    }
+
+    @Test
+    void attack_naturalTwenty_isACriticalHitDoublingTheDiceButNotTheModifier() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, NATURAL_TWENTY).andRolling(D8, STORY_DAMAGE_ROLL, SECOND_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.CRITICAL_HIT);
+        assertThat(result.damage()).isEqualTo(CRITICAL_DAMAGE);
+    }
+
+    @Test
+    void attack_hitLeavingHitPoints_woundsWithoutDefeatingTheTarget() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.targetDefeated()).isFalse();
+        assertThat(target.currentHp()).isEqualTo(HIT_POINTS_LEFT_AFTER_STORY_HIT);
+    }
+
+    @Test
+    void attack_unarmed_usesAFourSidedDieAndStrength() {
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.attackTotal()).isEqualTo(STORY_ATTACK_TOTAL);
+        assertThat(result.damage()).isEqualTo(STRONG_FISTS_DAMAGE);
+    }
+
+    @Test
+    void attack_withADagger_usesDexterityForTheRollAndTheDamage() {
+        Hero attacker = aHeroWithDexterityWielding(HIGH_DEXTERITY, aDagger());
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.attackTotal()).isEqualTo(NIMBLE_DAGGER_ATTACK_TOTAL);
+        assertThat(result.damage()).isEqualTo(NIMBLE_DAGGER_DAMAGE);
+    }
+
+    private static Hero aStrongWarriorWithALongsword() {
+        return aHeroWithStrengthWielding(HIGH_STRENGTH, aLongsword());
+    }
+
+    private static Hero aNimbleRangerInLeather() {
+        return aRangerWithDexterityWearing(STORY_TARGET_DEXTERITY, aLeatherArmor());
     }
 }

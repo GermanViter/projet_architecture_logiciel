@@ -26,8 +26,8 @@ import java.util.Optional;
 public final class Hero {
     private static final int STARTING_LEVEL = 1;
     private static final int STARTING_EXPERIENCE = 0;
-    private static final int UNARMED_DAMAGE = 1;
     private static final int NO_MODIFIER = 0;
+    private static final int NO_HIT_POINTS = 0;
 
     private final HeroId id;
     private final HeroName name;
@@ -113,7 +113,7 @@ public final class Hero {
     }
 
     public void takeDamage(int amount) {
-        this.currentHp = Math.max(0, this.currentHp - amount);
+        this.currentHp = Math.max(NO_HIT_POINTS, this.currentHp - amount);
     }
 
     public void heal(int amount) {
@@ -124,11 +124,19 @@ public final class Hero {
         return currentHp;
     }
 
-    public int attack(DiceRoller roller) {
-        if (equippedWeapon == null) {
-            return UNARMED_DAMAGE;
-        }
-        return equippedWeapon.getDamage().roll(roller);
+    public boolean isDefeated() {
+        return currentHp == NO_HIT_POINTS;
+    }
+
+    public AttackResult attack(Hero target, DiceRoller roller) {
+        return wornAttack().against(target, roller);
+    }
+
+    private Attack wornAttack() {
+        AttackProfile profile = equippedWeapon()
+                .map(Weapon::attackProfile)
+                .orElse(AttackProfile.FISTS);
+        return new Attack(profile.damage(), modifierOf(profile.characteristic()));
     }
 
     public HeroId id() {
