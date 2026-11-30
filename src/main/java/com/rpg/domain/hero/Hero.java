@@ -69,19 +69,19 @@ public final class Hero {
     }
 
     public void equipWeapon(Weapon weapon) {
-        if (equippedWeapon != null) {
-            addItem(equippedWeapon);
-        }
-        removeItem(weapon);
         this.equippedWeapon = weapon;
     }
 
     public void equipArmor(Armor armor) {
-        if (equippedArmor != null) {
-            addItem(equippedArmor);
-        }
-        removeItem(armor);
         this.equippedArmor = armor;
+    }
+
+    public Optional<Weapon> equippedWeapon() {
+        return Optional.ofNullable(equippedWeapon);
+    }
+
+    public Optional<Armor> equippedArmor() {
+        return Optional.ofNullable(equippedArmor);
     }
 
     public void use(Usable item, DiceRoller roller) {

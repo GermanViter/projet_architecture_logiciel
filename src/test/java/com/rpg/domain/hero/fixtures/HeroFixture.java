@@ -6,6 +6,7 @@ import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.item.Inventory;
+import com.rpg.domain.item.Item;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +33,17 @@ public final class HeroFixture {
 
     public static Hero aHeroNamed(String name) {
         return new Hero(new HeroName(name), averageCharacteristics(), new Warrior(), new Inventory());
+    }
+
+    public static Hero aHeroOwning(Item... items) {
+        return owning(aHero(), items);
+    }
+
+    private static Hero owning(Hero hero, Item... items) {
+        for (Item item : items) {
+            hero.addItem(item);
+        }
+        return hero;
     }
 
     private static List<Characteristic> averageCharacteristics() {
