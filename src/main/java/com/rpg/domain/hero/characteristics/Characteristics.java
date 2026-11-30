@@ -9,31 +9,16 @@ public enum Characteristics {
         public int getInitiativeBonus(int score) {
             return 0;
         }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
-            return 0;
-        }
     },
     DEXTERITY {
         @Override
         public int getInitiativeBonus(int score) {
             return modifier(score);
         }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
-            return allowsDexBonus ? modifier(score) : 0;
-        }
     },
     CONSTITUTION {
         @Override
         public int getInitiativeBonus(int score) {
-            return 0;
-        }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
             return 0;
         }
     },
@@ -42,31 +27,16 @@ public enum Characteristics {
         public int getInitiativeBonus(int score) {
             return 0;
         }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
-            return 0;
-        }
     },
     WISDOM {
         @Override
         public int getInitiativeBonus(int score) {
             return 0;
         }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
-            return 0;
-        }
     },
     CHARISMA {
         @Override
         public int getInitiativeBonus(int score) {
-            return 0;
-        }
-
-        @Override
-        public int getArmorBonus(int score, boolean allowsDexBonus) {
             return 0;
         }
     };
@@ -76,5 +46,4 @@ public enum Characteristics {
     }
 
     public abstract int getInitiativeBonus(int score);
-    public abstract int getArmorBonus(int score, boolean allowsDexBonus);
 }
