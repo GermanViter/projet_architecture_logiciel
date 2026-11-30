@@ -27,6 +27,7 @@ public final class Hero {
     private static final int STARTING_LEVEL = 1;
     private static final int STARTING_EXPERIENCE = 0;
     private static final int UNARMED_DAMAGE = 1;
+    private static final int NO_MODIFIER = 0;
 
     private final HeroId id;
     private final HeroName name;
@@ -177,18 +178,20 @@ public final class Hero {
     }
 
     public int armorClass() {
-        int dexterityModifier = getCharacteristic(Characteristics.DEXTERITY)
-                .map(Characteristic::modifier)
-                .orElse(0);
+        int dexterityModifier = modifierOf(Characteristics.DEXTERITY);
         return equippedArmor()
                 .map(armor -> armor.armorClass(dexterityModifier))
                 .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
     }
 
     public int maxHp() {
-        int constitutionModifier = getCharacteristic(Characteristics.CONSTITUTION)
-                .map(Characteristic::modifier)
-                .orElse(0);
+        int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
         return Math.max(1, role.baseHp() + constitutionModifier);
+    }
+
+    private int modifierOf(Characteristics type) {
+        return getCharacteristic(type)
+                .map(Characteristic::modifier)
+                .orElse(NO_MODIFIER);
     }
 }
