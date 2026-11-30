@@ -277,6 +277,75 @@ class HeroTest {
     }
 
     @Test
+    void unequipArmor_armorWorn_isNoLongerWorn() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
+    }
+
+    @Test
+    void unequipArmor_armorWorn_staysInTheInventory() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipArmor();
+
+        assertThat(hero.hasItem(leatherArmor)).isTrue();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipArmor_noArmorWorn_changesNothing() {
+        Hero hero = aHero();
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipArmor_weaponWorn_keepsTheWeaponWorn() {
+        Weapon dagger = aDagger();
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(dagger, leatherArmor);
+        hero.equipWeapon(dagger);
+        hero.equipArmor(leatherArmor);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedWeapon()).hasValue(dagger);
+    }
+
+    @Test
+    void unequipArmor_leatherArmorWorn_armorClassIsTheUnarmoredValue() {
+        Hero hero = aHeroWithDexterityWearing(HIGH_DEXTERITY, aLeatherArmor());
+
+        hero.unequipArmor();
+
+        assertThat(hero.armorClass()).isEqualTo(UNARMORED_WITH_HIGH_DEXTERITY);
+    }
+
+    @Test
+    void equipArmor_afterUnequipping_isWornAgain() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        hero.unequipArmor();
+
+        hero.equipArmor(leatherArmor);
+
+        assertThat(hero.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
     void equip_weapon_isWornAsTheWeapon() {
         Weapon dagger = aDagger();
         Hero hero = aHeroOwning(dagger);
