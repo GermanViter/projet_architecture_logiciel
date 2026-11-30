@@ -17,6 +17,10 @@ public class Armor implements Equipable {
         this.category = Objects.requireNonNull(category, "Armor category cannot be null.");
     }
 
+    public int armorClass(int dexterityModifier) {
+        return category.armorClass(dexterityModifier);
+    }
+
     @Override
     public String getName() {
         return name.value();

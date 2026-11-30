@@ -20,4 +20,8 @@ public enum ArmorCategory {
     public boolean allowsDexterityBonus() {
         return allowsDexterityBonus;
     }
+
+    public int armorClass(int dexterityModifier) {
+        return allowsDexterityBonus ? baseProtection + dexterityModifier : baseProtection;
+    }
 }

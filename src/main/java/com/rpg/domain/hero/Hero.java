@@ -169,14 +169,12 @@ public final class Hero {
     }
 
     public int armorClass() {
-        ArmorCategory wornArmor = equippedArmor().map(Armor::getCategory).orElse(ArmorCategory.NONE);
-        return wornArmor.baseProtection() + dexterityArmorBonus(wornArmor);
-    }
-
-    private int dexterityArmorBonus(ArmorCategory wornArmor) {
-        return getCharacteristic(Characteristics.DEXTERITY)
-                .map(dexterity -> dexterity.armorBonus(wornArmor.allowsDexterityBonus()))
+        int dexterityModifier = getCharacteristic(Characteristics.DEXTERITY)
+                .map(Characteristic::modifier)
                 .orElse(0);
+        return equippedArmor()
+                .map(armor -> armor.armorClass(dexterityModifier))
+                .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
     }
 
     public int maxHp() {
