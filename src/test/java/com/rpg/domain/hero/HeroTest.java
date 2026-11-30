@@ -1,16 +1,21 @@
 package com.rpg.domain.hero;
 
+import com.rpg.domain.hero.exceptions.ClassRestrictionException;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.Weapon;
+import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroOwning;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aRangerOwning;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aChainMail;
 import static com.rpg.domain.item.fixtures.ArmorFixture.aLeatherArmor;
+import static com.rpg.domain.item.fixtures.WeaponFixture.aBow;
 import static com.rpg.domain.item.fixtures.WeaponFixture.aDagger;
 import static com.rpg.domain.item.fixtures.WeaponFixture.aLongsword;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HeroTest {
 
@@ -94,6 +99,28 @@ class HeroTest {
     }
 
     @Test
+    void equipWeapon_weaponNotOwned_isRefusedAndNothingIsWorn() {
+        Hero hero = aHero();
+        Weapon dagger = aDagger();
+
+        assertThrows(ItemNotOwnedException.class, () -> hero.equipWeapon(dagger));
+
+        assertThat(hero.equippedWeapon()).isEmpty();
+    }
+
+    @Test
+    void equipWeapon_weaponForbiddenByClass_isRefusedAndKeepsTheWornWeapon() {
+        Weapon longsword = aLongsword();
+        Weapon bow = aBow();
+        Hero hero = aHeroOwning(longsword, bow);
+        hero.equipWeapon(longsword);
+
+        assertThrows(ClassRestrictionException.class, () -> hero.equipWeapon(bow));
+
+        assertThat(hero.equippedWeapon()).hasValue(longsword);
+    }
+
+    @Test
     void equipArmor_ownedArmorAllowedByClass_isWorn() {
         Armor leatherArmor = aLeatherArmor();
         Hero hero = aHeroOwning(leatherArmor);
@@ -152,5 +179,63 @@ class HeroTest {
 
         assertThat(hero.equippedArmor()).hasValue(leatherArmor);
         assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void equipArmor_armorNotOwned_isRefusedAndNothingIsWorn() {
+        Hero hero = aHero();
+        Armor leatherArmor = aLeatherArmor();
+
+        assertThrows(ItemNotOwnedException.class, () -> hero.equipArmor(leatherArmor));
+
+        assertThat(hero.equippedArmor()).isEmpty();
+    }
+
+    @Test
+    void equipArmor_armorForbiddenByClass_isRefusedAndKeepsTheWornArmor() {
+        Armor leatherArmor = aLeatherArmor();
+        Armor chainMail = aChainMail();
+        Hero ranger = aRangerOwning(leatherArmor, chainMail);
+        ranger.equipArmor(leatherArmor);
+
+        assertThrows(ClassRestrictionException.class, () -> ranger.equipArmor(chainMail));
+
+        assertThat(ranger.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void equip_weapon_isWornAsTheWeapon() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+
+        hero.equip(dagger);
+
+        assertThat(hero.equippedWeapon()).hasValue(dagger);
+    }
+
+    @Test
+    void equip_armor_isWornAsTheArmor() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+
+        hero.equip(leatherArmor);
+
+        assertThat(hero.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void equip_itemNotOwned_isRefused() {
+        Hero hero = aHero();
+        Weapon dagger = aDagger();
+
+        assertThrows(ItemNotOwnedException.class, () -> hero.equip(dagger));
+    }
+
+    @Test
+    void equip_itemForbiddenByClass_isRefused() {
+        Weapon bow = aBow();
+        Hero hero = aHeroOwning(bow);
+
+        assertThrows(ClassRestrictionException.class, () -> hero.equip(bow));
     }
 }

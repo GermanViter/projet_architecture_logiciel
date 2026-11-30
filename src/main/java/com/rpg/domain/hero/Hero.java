@@ -57,6 +57,20 @@ public final class Hero {
     }
 
     public void equip(Equipable item) {
+        item.equip(this);
+    }
+
+    public void equipWeapon(Weapon weapon) {
+        ensureCanEquip(weapon);
+        this.equippedWeapon = weapon;
+    }
+
+    public void equipArmor(Armor armor) {
+        ensureCanEquip(armor);
+        this.equippedArmor = armor;
+    }
+
+    private void ensureCanEquip(Equipable item) {
         if (!hasItem(item)) {
             throw new ItemNotOwnedException(item);
         }
@@ -64,16 +78,6 @@ public final class Hero {
         if (!item.canBeEquippedBy(role)) {
             throw new ClassRestrictionException(item.getName(), role);
         }
-
-        item.equip(this);
-    }
-
-    public void equipWeapon(Weapon weapon) {
-        this.equippedWeapon = weapon;
-    }
-
-    public void equipArmor(Armor armor) {
-        this.equippedArmor = armor;
     }
 
     public Optional<Weapon> equippedWeapon() {

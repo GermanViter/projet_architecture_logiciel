@@ -4,6 +4,7 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
+import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
@@ -37,6 +38,10 @@ public final class HeroFixture {
 
     public static Hero aHeroOwning(Item... items) {
         return owning(aHero(), items);
+    }
+
+    public static Hero aRangerOwning(Item... items) {
+        return owning(new Hero(new HeroName(HERO_NAME), averageCharacteristics(), new Ranger(), new Inventory()), items);
     }
 
     private static Hero owning(Hero hero, Item... items) {
