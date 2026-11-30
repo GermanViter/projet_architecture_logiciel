@@ -71,6 +71,10 @@ public final class Hero {
         this.equippedArmor = armor;
     }
 
+    public void unequipWeapon() {
+        this.equippedWeapon = null;
+    }
+
     private void ensureCanEquip(Equipable item) {
         if (!hasItem(item)) {
             throw new ItemNotOwnedException(item);
