@@ -1,7 +1,10 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.game.Game;
+import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
+import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
@@ -78,12 +81,15 @@ public final class Lobby {
         members.set(members.indexOf(member), member.withHero(hero));
     }
 
-    public synchronized void startGame(Pseudonym requester) {
+    public synchronized Game startGame(Pseudonym requester) {
         ensureIsHost(requester);
+        ensureGameHasNotStarted();
         ensureIsOpen();
         ensureEnoughPlayers();
         ensureEveryMemberIsReady();
+        Game game = Game.startedFrom(id, participants());
         status = LobbyStatus.STARTED;
+        return game;
     }
 
     public synchronized boolean hasMember(Pseudonym pseudonym) {
@@ -110,6 +116,10 @@ public final class Lobby {
         return status == LobbyStatus.OPEN && availableSeats() > 0;
     }
 
+    private List<Participant> participants() {
+        return members.stream().map(LobbyMember::asParticipant).toList();
+    }
+
     private Optional<Pseudonym> currentHost() {
         return members.stream().findFirst().map(LobbyMember::pseudonym);
     }
@@ -123,6 +133,12 @@ public final class Lobby {
     private void ensureIsOpen() {
         if (status != LobbyStatus.OPEN) {
             throw new LobbyNotOpenException();
+        }
+    }
+
+    private void ensureGameHasNotStarted() {
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
         }
     }
 

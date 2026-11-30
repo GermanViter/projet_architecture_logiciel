@@ -1,5 +1,6 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.player.Pseudonym;
@@ -38,6 +39,10 @@ public final class LobbyMember {
 
     public LobbyMember withHero(Hero newHero) {
         return new LobbyMember(this.pseudonym, newHero);
+    }
+
+    Participant asParticipant() {
+        return new Participant(pseudonym, hero);
     }
 
     @Override
