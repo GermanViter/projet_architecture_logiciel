@@ -156,7 +156,7 @@ public final class Hero {
         inventory.addItem(item);
     }
 
-    public void removeItem(Item item) {
+    private void removeItem(Item item) {
         inventory.removeItem(item);
     }
 
