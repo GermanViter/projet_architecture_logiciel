@@ -586,6 +586,43 @@ class HeroTest {
     }
 
     @Test
+    void attack_hitLeavingOneHitPoint_doesNotDefeatTheTarget() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHero();
+        target.takeDamage(target.maxHp() - STORY_DAMAGE - LAST_HIT_POINT);
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(target.currentHp()).isEqualTo(LAST_HIT_POINT);
+        assertThat(result.targetDefeated()).isFalse();
+    }
+
+    @Test
+    void attack_attackerWithOneHitPointLeft_canStillAttack() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        attacker.takeDamage(attacker.maxHp() - LAST_HIT_POINT);
+        Hero target = aHero();
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
+    }
+
+    @Test
+    void attack_targetWithOneHitPointLeft_canStillBeAttacked() {
+        Hero attacker = aStrongWarriorWithALongsword();
+        Hero target = aHero();
+        target.takeDamage(target.maxHp() - LAST_HIT_POINT);
+        DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
+
+        AttackResult result = attacker.attack(target, roller);
+
+        assertThat(result.targetDefeated()).isTrue();
+    }
+
+    @Test
     void attack_unarmed_usesAFourSidedDieAndStrength() {
         Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
         Hero target = aHero();
