@@ -31,6 +31,7 @@ class HeroTest {
     private static final int LEATHER_WITH_AVERAGE_DEXTERITY = 11;
     private static final int LEATHER_WITH_HIGH_DEXTERITY = 13;
     private static final int CHAIN_MAIL_WITH_ANY_DEXTERITY = 16;
+    private static final int LAST_HIT_POINT = 1;
 
     @Test
     void id_twoHeroesWithTheSameName_areDistinct() {
@@ -214,6 +215,159 @@ class HeroTest {
         assertThrows(ClassRestrictionException.class, () -> ranger.equipArmor(chainMail));
 
         assertThat(ranger.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void unequipWeapon_weaponWorn_isNoLongerWorn() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+        hero.equipWeapon(dagger);
+
+        hero.unequipWeapon();
+
+        assertThat(hero.equippedWeapon()).isEmpty();
+    }
+
+    @Test
+    void unequipWeapon_weaponWorn_staysInTheInventory() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+        hero.equipWeapon(dagger);
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipWeapon();
+
+        assertThat(hero.hasItem(dagger)).isTrue();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipWeapon_noWeaponWorn_changesNothing() {
+        Hero hero = aHero();
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipWeapon();
+
+        assertThat(hero.equippedWeapon()).isEmpty();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipWeapon_armorWorn_keepsTheArmorWorn() {
+        Weapon dagger = aDagger();
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(dagger, leatherArmor);
+        hero.equipWeapon(dagger);
+        hero.equipArmor(leatherArmor);
+
+        hero.unequipWeapon();
+
+        assertThat(hero.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void equipWeapon_afterUnequipping_isWornAgain() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+        hero.equipWeapon(dagger);
+        hero.unequipWeapon();
+
+        hero.equipWeapon(dagger);
+
+        assertThat(hero.equippedWeapon()).hasValue(dagger);
+    }
+
+    @Test
+    void unequipArmor_armorWorn_isNoLongerWorn() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
+    }
+
+    @Test
+    void unequipArmor_armorWorn_staysInTheInventory() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipArmor();
+
+        assertThat(hero.hasItem(leatherArmor)).isTrue();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipArmor_noArmorWorn_changesNothing() {
+        Hero hero = aHero();
+        int inventorySizeBefore = hero.getInventorySize();
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
+        assertThat(hero.getInventorySize()).isEqualTo(inventorySizeBefore);
+    }
+
+    @Test
+    void unequipArmor_weaponWorn_keepsTheWeaponWorn() {
+        Weapon dagger = aDagger();
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(dagger, leatherArmor);
+        hero.equipWeapon(dagger);
+        hero.equipArmor(leatherArmor);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedWeapon()).hasValue(dagger);
+    }
+
+    @Test
+    void unequipArmor_leatherArmorWorn_armorClassIsTheUnarmoredValue() {
+        Hero hero = aHeroWithDexterityWearing(HIGH_DEXTERITY, aLeatherArmor());
+
+        hero.unequipArmor();
+
+        assertThat(hero.armorClass()).isEqualTo(UNARMORED_WITH_HIGH_DEXTERITY);
+    }
+
+    @Test
+    void equipArmor_afterUnequipping_isWornAgain() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        hero.unequipArmor();
+
+        hero.equipArmor(leatherArmor);
+
+        assertThat(hero.equippedArmor()).hasValue(leatherArmor);
+    }
+
+    @Test
+    void unequipWeapon_heroWithOneHitPointLeft_isNoLongerWorn() {
+        Weapon dagger = aDagger();
+        Hero hero = aHeroOwning(dagger);
+        hero.equipWeapon(dagger);
+        hero.takeDamage(hero.maxHp() - LAST_HIT_POINT);
+
+        hero.unequipWeapon();
+
+        assertThat(hero.equippedWeapon()).isEmpty();
+    }
+
+    @Test
+    void unequipArmor_heroWithOneHitPointLeft_isNoLongerWorn() {
+        Armor leatherArmor = aLeatherArmor();
+        Hero hero = aHeroOwning(leatherArmor);
+        hero.equipArmor(leatherArmor);
+        hero.takeDamage(hero.maxHp() - LAST_HIT_POINT);
+
+        hero.unequipArmor();
+
+        assertThat(hero.equippedArmor()).isEmpty();
     }
 
     @Test
