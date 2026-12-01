@@ -7,6 +7,7 @@ import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.item.Armor;
+import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.Equipable;
 import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
@@ -38,12 +39,12 @@ public final class Hero {
     private Weapon equippedWeapon;
     private Armor equippedArmor;
 
-    public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role, Inventory inventory) {
+    public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role) {
         this.id = HeroId.generate();
         this.name = name;
         this.characteristics = characteristics != null ? new ArrayList<>(characteristics) : new ArrayList<>();
         this.role = role;
-        this.inventory = inventory;
+        this.inventory = new Inventory();
         this.level = STARTING_LEVEL;
         this.experience = STARTING_EXPERIENCE;
         this.equippedWeapon = null;
@@ -57,6 +58,20 @@ public final class Hero {
     }
 
     public void equip(Equipable item) {
+        item.equip(this);
+    }
+
+    public void equipWeapon(Weapon weapon) {
+        ensureCanEquip(weapon);
+        this.equippedWeapon = weapon;
+    }
+
+    public void equipArmor(Armor armor) {
+        ensureCanEquip(armor);
+        this.equippedArmor = armor;
+    }
+
+    private void ensureCanEquip(Equipable item) {
         if (!hasItem(item)) {
             throw new ItemNotOwnedException(item);
         }
@@ -64,24 +79,14 @@ public final class Hero {
         if (!item.canBeEquippedBy(role)) {
             throw new ClassRestrictionException(item.getName(), role);
         }
-
-        item.equip(this);
     }
 
-    public void equipWeapon(Weapon weapon) {
-        if (equippedWeapon != null) {
-            addItem(equippedWeapon);
-        }
-        removeItem(weapon);
-        this.equippedWeapon = weapon;
+    public Optional<Weapon> equippedWeapon() {
+        return Optional.ofNullable(equippedWeapon);
     }
 
-    public void equipArmor(Armor armor) {
-        if (equippedArmor != null) {
-            addItem(equippedArmor);
-        }
-        removeItem(armor);
-        this.equippedArmor = armor;
+    public Optional<Armor> equippedArmor() {
+        return Optional.ofNullable(equippedArmor);
     }
 
     public void use(Usable item, DiceRoller roller) {
@@ -151,7 +156,7 @@ public final class Hero {
         inventory.addItem(item);
     }
 
-    public void removeItem(Item item) {
+    private void removeItem(Item item) {
         inventory.removeItem(item);
     }
 
@@ -161,6 +166,15 @@ public final class Hero {
 
     public int getInventorySize() {
         return inventory.size();
+    }
+
+    public int armorClass() {
+        int dexterityModifier = getCharacteristic(Characteristics.DEXTERITY)
+                .map(Characteristic::modifier)
+                .orElse(0);
+        return equippedArmor()
+                .map(armor -> armor.armorClass(dexterityModifier))
+                .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
     }
 
     public int maxHp() {
