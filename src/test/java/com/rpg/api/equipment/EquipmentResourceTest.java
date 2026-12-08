@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.test.JerseyTest;
+import org.glassfish.jersey.test.TestProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,28 +28,30 @@ import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayer;
 import static com.rpg.domain.session.fixtures.SessionTokenFixture.VALID_TOKEN;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 class EquipmentResourceTest extends JerseyTest {
-    private final PlayerRepository players = mock(PlayerRepository.class);
-    private final SessionRepository sessions = mock(SessionRepository.class);
+    private static final PlayerRepository PLAYERS = mock(PlayerRepository.class);
+    private static final SessionRepository SESSIONS = mock(SessionRepository.class);
 
     @Override
     protected Application configure() {
-        Email email = anEmail();
-        when(sessions.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
-        when(players.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
-
         ResourceConfig config = new ResourceConfig();
-        new EquipmentInstaller(StarterEquipmentCatalogue.create(), players, sessions).install(config);
+        new EquipmentInstaller(StarterEquipmentCatalogue.create(), PLAYERS, SESSIONS).install(config);
         config.register(new InvalidSessionExceptionMapper());
         config.register(new JsonbContextResolver());
         config.register(new FallbackExceptionMapper());
+        forceSet(TestProperties.CONTAINER_PORT, "0");
         return config;
     }
 
     @BeforeEach
     void startServer() throws Exception {
+        reset(PLAYERS, SESSIONS);
+        Email email = anEmail();
+        when(SESSIONS.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
+        when(PLAYERS.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
         super.setUp();
     }
 
