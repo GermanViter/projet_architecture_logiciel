@@ -61,33 +61,50 @@ class EquipmentCatalogueResourceTest extends JerseyTest {
                 .get()) {
             JsonArray body = Json.createReader(new StringReader(response.readEntity(String.class))).readArray();
 
-            assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
-            assertThat(body.getValuesAs(JsonObject.class).stream()
-                    .map(equipment -> equipment.getString("id")).toList())
-                    .containsExactly("longsword", "axe", "mace", "dagger", "bow", "staff",
-                            "leather-armor", "chain-mail", "healing-potion")
-                    .inOrder();
-
-            JsonObject longSword = equipmentWithId(body, "longsword");
-            assertThat(longSword.getString("name")).isEqualTo("Épée longue");
-            assertThat(longSword.getString("type")).isEqualTo("WEAPON");
-            assertThat(longSword.getString("damageDie")).isEqualTo("1d8");
-            assertThat(longSword.getString("ability")).isEqualTo("STRENGTH");
-
-            JsonObject leatherArmor = equipmentWithId(body, "leather-armor");
-            assertThat(leatherArmor.getString("category")).isEqualTo("LIGHT");
-            assertThat(leatherArmor.getInt("baseArmorClass")).isEqualTo(11);
-            assertThat(leatherArmor.getString("ability")).isEqualTo("DEXTERITY");
-
-            JsonObject chainMail = equipmentWithId(body, "chain-mail");
-            assertThat(chainMail.getString("category")).isEqualTo("HEAVY");
-            assertThat(chainMail.getInt("baseArmorClass")).isEqualTo(16);
-            assertThat(chainMail.isNull("ability")).isTrue();
-
-            JsonObject healingPotion = equipmentWithId(body, "healing-potion");
-            assertThat(healingPotion.getString("type")).isEqualTo("POTION");
-            assertThat(healingPotion.getString("healing")).isEqualTo("2d4 + 2");
+            assertOkResponse(response);
+            assertCatalogueIdsInOrder(body);
+            assertWeapon(body);
+            assertArmors(body);
+            assertPotion(body);
         }
+    }
+
+    private void assertOkResponse(Response response) {
+        assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+    }
+
+    private void assertCatalogueIdsInOrder(JsonArray body) {
+        assertThat(body.getValuesAs(JsonObject.class).stream()
+                .map(equipment -> equipment.getString("id")).toList())
+                .containsExactly("longsword", "axe", "mace", "dagger", "bow", "staff",
+                        "leather-armor", "chain-mail", "healing-potion")
+                .inOrder();
+    }
+
+    private void assertWeapon(JsonArray body) {
+        JsonObject longSword = equipmentWithId(body, "longsword");
+        assertThat(longSword.getString("name")).isEqualTo("Épée longue");
+        assertThat(longSword.getString("type")).isEqualTo("WEAPON");
+        assertThat(longSword.getString("damageDie")).isEqualTo("1d8");
+        assertThat(longSword.getString("ability")).isEqualTo("STRENGTH");
+    }
+
+    private void assertArmors(JsonArray body) {
+        JsonObject leatherArmor = equipmentWithId(body, "leather-armor");
+        assertThat(leatherArmor.getString("category")).isEqualTo("LIGHT");
+        assertThat(leatherArmor.getInt("baseArmorClass")).isEqualTo(11);
+        assertThat(leatherArmor.getString("ability")).isEqualTo("DEXTERITY");
+
+        JsonObject chainMail = equipmentWithId(body, "chain-mail");
+        assertThat(chainMail.getString("category")).isEqualTo("HEAVY");
+        assertThat(chainMail.getInt("baseArmorClass")).isEqualTo(16);
+        assertThat(chainMail.isNull("ability")).isTrue();
+    }
+
+    private void assertPotion(JsonArray body) {
+        JsonObject healingPotion = equipmentWithId(body, "healing-potion");
+        assertThat(healingPotion.getString("type")).isEqualTo("POTION");
+        assertThat(healingPotion.getString("healing")).isEqualTo("2d4 + 2");
     }
 
     @Test
