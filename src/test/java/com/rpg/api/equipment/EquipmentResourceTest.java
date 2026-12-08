@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.test.JerseyTest;
 import org.glassfish.jersey.test.TestProperties;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,17 +46,11 @@ class EquipmentResourceTest extends JerseyTest {
     }
 
     @BeforeEach
-    void startServer() throws Exception {
+    void prepareRepositories() {
         reset(PLAYERS, SESSIONS);
         Email email = anEmail();
         when(SESSIONS.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
         when(PLAYERS.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
-        super.setUp();
-    }
-
-    @AfterEach
-    void stopServer() throws Exception {
-        super.tearDown();
     }
 
     @Test
