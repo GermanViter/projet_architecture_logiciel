@@ -1,6 +1,7 @@
 package com.rpg.api.equipment;
 
 import com.rpg.application.equipment.GetEquipmentCatalogueUseCase;
+import com.rpg.application.equipment.GetEquipmentDetailsUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.player.PlayerRepository;
@@ -20,15 +21,20 @@ public final class EquipmentInstaller {
     }
 
     public void install(ResourceConfig config) {
+        ConnectedPlayerFinder connectedPlayers = new ConnectedPlayerFinder(sessions, players);
         GetEquipmentCatalogueUseCase getEquipmentCatalogue = new GetEquipmentCatalogueUseCase(
-                new ConnectedPlayerFinder(sessions, players), equipment);
+                connectedPlayers, equipment);
+        GetEquipmentDetailsUseCase getEquipmentDetails = new GetEquipmentDetailsUseCase(
+                connectedPlayers, equipment);
 
         config.register(new AbstractBinder() {
             @Override
             protected void configure() {
                 bind(getEquipmentCatalogue).to(GetEquipmentCatalogueUseCase.class);
+                bind(getEquipmentDetails).to(GetEquipmentDetailsUseCase.class);
             }
         });
         config.register(EquipmentResource.class);
+        config.register(new EquipmentNotFoundExceptionMapper());
     }
 }
