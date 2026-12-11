@@ -1,7 +1,9 @@
 package com.rpg.domain.hero;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface HeroRepository {
     Optional<Hero> findByName(HeroName name);
+    List<Hero> findByOwnerId(String ownerId);
 }

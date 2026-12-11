@@ -7,11 +7,15 @@ public final class HeroId {
     private final String value;
 
     private HeroId(String value) {
-        this.value = value;
+        this.value = Objects.requireNonNull(value);
     }
 
     public static HeroId generate() {
         return new HeroId(UUID.randomUUID().toString());
+    }
+
+    public static HeroId of(String value) {
+        return new HeroId(value);
     }
 
     public String getValue() {
@@ -28,5 +32,10 @@ public final class HeroId {
     @Override
     public int hashCode() {
         return Objects.hash(value);
+    }
+
+    @Override
+    public String toString() {
+        return value;
     }
 }
