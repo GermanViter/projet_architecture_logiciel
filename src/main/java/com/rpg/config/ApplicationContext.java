@@ -3,6 +3,7 @@ package com.rpg.config;
 import com.rpg.api.FallbackExceptionMapper;
 import com.rpg.api.JsonbContextResolver;
 import com.rpg.api.equipment.EquipmentInstaller;
+import com.rpg.api.hero.HeroInstaller;
 import com.rpg.api.lobby.LobbyInstaller;
 import com.rpg.api.player.PlayerInstaller;
 import com.rpg.api.session.SessionInstaller;
@@ -40,11 +41,15 @@ public final class ApplicationContext {
         PlayerRegistry playerRegistry = new PlayerRegistry();
         SessionRegistry sessionRegistry = new SessionRegistry();
         GameRegistry gameRegistry = new GameRegistry();
+        var heroCatalogue = StarterHeroCatalogue.create();
+        var equipmentCatalogue = StarterEquipmentCatalogue.create();
         new PlayerInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new SessionInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
-        new EquipmentInstaller(StarterEquipmentCatalogue.create(), playerRegistry, sessionRegistry)
+        new EquipmentInstaller(equipmentCatalogue, playerRegistry, sessionRegistry)
                 .install(resourceConfig);
-        new LobbyInstaller(playerRegistry, sessionRegistry, StarterHeroCatalogue.create(), gameRegistry)
+        new HeroInstaller(heroCatalogue, equipmentCatalogue, playerRegistry, sessionRegistry)
+                .install(resourceConfig);
+        new LobbyInstaller(playerRegistry, sessionRegistry, heroCatalogue, gameRegistry)
                 .install(resourceConfig);
         resourceConfig.register(new FallbackExceptionMapper());
         resourceConfig.register(new JsonbContextResolver());

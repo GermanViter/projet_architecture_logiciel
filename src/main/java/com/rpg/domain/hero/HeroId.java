@@ -14,6 +14,10 @@ public final class HeroId {
         return new HeroId(UUID.randomUUID().toString());
     }
 
+    public static HeroId of(String value) {
+        return new HeroId(value);
+    }
+
     public String getValue() {
         return value;
     }

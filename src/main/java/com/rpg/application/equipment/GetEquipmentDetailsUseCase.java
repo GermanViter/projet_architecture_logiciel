@@ -17,7 +17,7 @@ public final class GetEquipmentDetailsUseCase {
 
     public EquipmentOutput execute(GetEquipmentDetailsCommand command) {
         ensurePlayerIsAuthenticated(command.token());
-        Equipment entry = equipment.findById(new EquipmentId(command.equipmentId()))
+        Equipment entry = equipment.findById(EquipmentId.of(command.equipmentId()))
                 .orElseThrow(EquipmentNotFoundException::new);
         return EquipmentOutput.from(entry);
     }
