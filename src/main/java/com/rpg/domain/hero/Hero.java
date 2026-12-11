@@ -168,6 +168,10 @@ public final class Hero {
         return inventory.size();
     }
 
+    public List<Item> getInventoryItems() {
+        return inventory.items();
+    }
+
     public int armorClass() {
         int dexterityModifier = getCharacteristic(Characteristics.DEXTERITY)
                 .map(Characteristic::modifier)
