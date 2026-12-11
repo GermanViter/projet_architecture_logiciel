@@ -12,6 +12,7 @@ import com.rpg.domain.item.EquipmentId;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.Item;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
+import com.rpg.domain.item.exceptions.InventoryFullException;
 import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Player;
 import com.rpg.domain.player.Pseudonym;

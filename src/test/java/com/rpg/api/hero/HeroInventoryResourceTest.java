@@ -12,6 +12,7 @@ import com.rpg.domain.player.Player;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
 import com.rpg.domain.session.SessionToken;
+import com.rpg.domain.dice.FixedDiceRoller;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.infrastructure.equipment.StarterEquipmentCatalogue;
 import com.rpg.infrastructure.hero.StarterHeroCatalogue;
@@ -47,6 +48,7 @@ class HeroInventoryResourceTest extends JerseyTest {
     private static EquipmentRepository EQUIP_CATALOGUE;
     private static LobbyRepository LOBBY_REGISTRY;
     private static GameRepository GAME_REGISTRY;
+    private static FixedDiceRoller DICE_ROLLER;
 
     @Override
     protected Application configure() {
@@ -54,8 +56,9 @@ class HeroInventoryResourceTest extends JerseyTest {
         EQUIP_CATALOGUE = StarterEquipmentCatalogue.create();
         LOBBY_REGISTRY = new LobbyRegistry();
         GAME_REGISTRY = new GameRegistry();
+        DICE_ROLLER = new FixedDiceRoller();
         ResourceConfig config = new ResourceConfig();
-        new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY).install(config);
+        new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY, DICE_ROLLER).install(config);
         config.register(new InvalidSessionExceptionMapper());
         config.register(new JsonbContextResolver());
         config.register(new FallbackExceptionMapper());

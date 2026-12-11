@@ -116,6 +116,7 @@ class AddItemToInventoryUseCaseTest {
 
     @Test
     void execute_inventoryFull_throwsInventoryFullException() {
+        // Fill the inventory (capacity 10, starts with 2 items from Warrior)
         Hero fullHero = StarterHeroCatalogue.create().findByName(new HeroName("Aldric")).orElseThrow();
         for (int i = 0; i < 8; i++) {
             fullHero.addItem(axe.item());
