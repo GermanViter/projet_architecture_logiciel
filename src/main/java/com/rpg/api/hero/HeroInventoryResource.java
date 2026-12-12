@@ -32,6 +32,11 @@ public final class HeroInventoryResource {
     public Response addItemToInventory(@PathParam("heroId") String heroId,
                                         @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization,
                                         @Valid AddItemRequest request) {
+        if (request == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(new ErrorResponse("INVALID_REQUEST", "Request body is required"))
+                    .build();
+        }
         HeroInventoryOutput output = addItemToInventory.execute(new AddItemToInventoryCommand(
                 BearerToken.extractFrom(authorization),
                 heroId,
