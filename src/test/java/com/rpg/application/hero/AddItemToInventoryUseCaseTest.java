@@ -74,9 +74,8 @@ class AddItemToInventoryUseCaseTest {
         assertThat(output.heroId()).isEqualTo(hero.id().getValue());
         assertThat(output.name()).isEqualTo("Aldric");
         assertThat(output.level()).isEqualTo(1);
-        assertThat(output.inventory()).hasSize(3); // 2 starter items + 1 added
+        assertThat(output.inventory()).hasSize(3);
 
-        // Find the newly added axe in inventory
         boolean foundAxe = false;
         for (HeroInventoryOutput.InventoryItemOutput item : output.inventory()) {
             if ("axe".equals(item.equipmentId())) {
@@ -107,7 +106,6 @@ class AddItemToInventoryUseCaseTest {
 
     @Test
     void execute_inventoryFull_throwsInventoryFullException() {
-        // Fill the inventory (capacity 10, starts with 2 items from Warrior)
         Hero fullHero = StarterHeroCatalogue.create().findByName(new HeroName("Aldric")).orElseThrow();
         for (int i = 0; i < 8; i++) {
             fullHero.addItem(axe.item());

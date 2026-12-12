@@ -7,20 +7,15 @@ import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
 import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
-import com.rpg.domain.game.Game;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.item.Equipment;
 import com.rpg.domain.item.EquipmentId;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.Item;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
-import com.rpg.domain.item.exceptions.InventoryFullException;
-import com.rpg.domain.lobby.Lobby;
 import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Player;
 import com.rpg.domain.player.Pseudonym;
-
-import java.util.Optional;
 
 public final class AddItemToInventoryUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
@@ -42,35 +37,24 @@ public final class AddItemToInventoryUseCase {
     }
 
     public HeroInventoryOutput execute(AddItemToInventoryCommand command) {
-        // Authenticate player (throws if invalid)
         Player player = connectedPlayers.find(command.token());
 
-        // Find hero by ID
         HeroId heroId = HeroId.of(command.heroId());
         Hero hero = heroes.findById(heroId)
                 .orElseThrow(() -> new HeroNotFoundException(heroId));
 
-        // Check ownership: hero must belong to this player in a lobby or game
         ensurePlayerOwnsHero(player.pseudonym(), heroId);
 
-        // Find equipment by ID
         EquipmentId equipmentId = EquipmentId.of(command.equipmentId());
         Equipment equip = equipment.findById(equipmentId)
                 .orElseThrow(() -> new EquipmentNotFoundException());
 
-        // Add item to hero's inventory
-        try {
-            hero.addItem(equip.item());
-        } catch (InventoryFullException e) {
-            throw new InventoryFullException();
-        }
+        hero.addItem(equip.item());
 
-        // Build output
         return buildOutput(hero);
     }
 
     private void ensurePlayerOwnsHero(Pseudonym playerPseudonym, HeroId heroId) {
-        // Check if hero is selected in any lobby by another player
         boolean heroOwnedByAnotherInLobby = lobbies.findAll().stream()
                 .flatMap(lobby -> lobby.members().stream())
                 .filter(member -> member.selectedHeroName().isPresent())
@@ -86,7 +70,6 @@ public final class AddItemToInventoryUseCase {
             throw new HeroNotOwnedByPlayerException();
         }
 
-        // Check if hero is in a game with another player
         boolean heroOwnedByAnotherInGame = games.findAll().stream()
                 .flatMap(game -> game.snapshot().participants().stream())
                 .anyMatch(participant -> participant.heroId().equals(heroId)
@@ -118,7 +101,6 @@ public final class AddItemToInventoryUseCase {
     }
 
     private Equipment syntheticEquipment(Item item) {
-        // Fallback for items not in catalogue (e.g., starter equipment)
         return new Equipment(new EquipmentId("unknown-" + item.getName().toLowerCase().replace(" ", "-")), item);
     }
 

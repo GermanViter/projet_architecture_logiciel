@@ -70,7 +70,6 @@ class HeroInventoryResourceTest extends JerseyTest {
         when(SESSIONS.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
         when(PLAYERS.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
 
-        // Set up a lobby where the player has selected the hero
         Player player = aPlayer();
         Lobby lobby = Lobby.openedBy(player.pseudonym());
         LOBBY_REGISTRY.addLobby(lobby);
@@ -96,9 +95,8 @@ class HeroInventoryResourceTest extends JerseyTest {
             assertThat(body.getInt("level")).isEqualTo(1);
 
             var inventory = body.getJsonArray("inventory");
-            assertThat(inventory.size()).isEqualTo(3); // 2 starter items + 1 added
+            assertThat(inventory.size()).isEqualTo(3);
 
-            // Find the newly added axe in inventory
             boolean foundAxe = false;
             for (int i = 0; i < inventory.size(); i++) {
                 JsonObject item = inventory.getJsonObject(i);
@@ -172,15 +170,13 @@ class HeroInventoryResourceTest extends JerseyTest {
 
     @Test
     void addItemToInventory_heroOwnedByAnotherPlayer_returns403() {
-        // Create another lobby where a different player owns the hero
         Player otherPlayer = aPlayerWithPseudonym("Bob");
         Lobby otherLobby = Lobby.openedBy(otherPlayer.pseudonym());
         LOBBY_REGISTRY.addLobby(otherLobby);
-        String heroId = findHeroId("Elowen"); // Different hero
+        String heroId = findHeroId("Elowen");
         var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
         otherLobby.selectHero(otherPlayer.pseudonym(), hero);
 
-        // Current player (Alice) tries to add item to Bob's hero
         try (Response response = target("heroes/" + heroId + "/inventory").request()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
                 .post(jakarta.ws.rs.client.Entity.json(new AddItemRequest("axe")))) {
