@@ -10,6 +10,7 @@ import com.rpg.api.session.SessionInstaller;
 import com.rpg.infrastructure.equipment.StarterEquipmentCatalogue;
 import com.rpg.infrastructure.game.GameRegistry;
 import com.rpg.infrastructure.hero.StarterHeroCatalogue;
+import com.rpg.infrastructure.lobby.LobbyRegistry;
 import com.rpg.infrastructure.player.PlayerRegistry;
 import com.rpg.infrastructure.session.SessionRegistry;
 import org.glassfish.jersey.server.ResourceConfig;
@@ -26,15 +27,17 @@ public final class ApplicationContext {
         PlayerRegistry playerRegistry = new PlayerRegistry();
         SessionRegistry sessionRegistry = new SessionRegistry();
         GameRegistry gameRegistry = new GameRegistry();
+        LobbyRegistry lobbyRegistry = new LobbyRegistry();
         var heroCatalogue = StarterHeroCatalogue.create();
         var equipmentCatalogue = StarterEquipmentCatalogue.create();
         new PlayerInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new SessionInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new EquipmentInstaller(equipmentCatalogue, playerRegistry, sessionRegistry)
                 .install(resourceConfig);
-        new HeroInstaller(heroCatalogue, equipmentCatalogue, playerRegistry, sessionRegistry)
+        new HeroInstaller(heroCatalogue, equipmentCatalogue, playerRegistry, sessionRegistry,
+                lobbyRegistry, gameRegistry)
                 .install(resourceConfig);
-        new LobbyInstaller(playerRegistry, sessionRegistry, heroCatalogue, gameRegistry)
+        new LobbyInstaller(playerRegistry, sessionRegistry, heroCatalogue, gameRegistry, lobbyRegistry)
                 .install(resourceConfig);
         resourceConfig.register(new FallbackExceptionMapper());
         resourceConfig.register(new JsonbContextResolver());
