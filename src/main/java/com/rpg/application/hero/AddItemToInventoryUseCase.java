@@ -6,6 +6,7 @@ import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.game.Game;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.item.Equipment;

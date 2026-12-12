@@ -1,6 +1,7 @@
 package com.rpg.api.hero;
 
 import com.rpg.api.BearerToken;
+import com.rpg.api.ErrorResponse;
 import com.rpg.application.hero.AddItemToInventoryCommand;
 import com.rpg.application.hero.AddItemToInventoryUseCase;
 import com.rpg.application.hero.HeroInventoryOutput;
