@@ -5,34 +5,51 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.game.Game;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.item.Equipment;
 import com.rpg.domain.item.EquipmentId;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.Item;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
 import com.rpg.domain.item.exceptions.InventoryFullException;
+import com.rpg.domain.lobby.Lobby;
+import com.rpg.domain.lobby.LobbyRepository;
+import com.rpg.domain.player.Player;
+import com.rpg.domain.player.Pseudonym;
+
+import java.util.Optional;
 
 public final class AddItemToInventoryUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
     private final HeroRepository heroes;
     private final EquipmentRepository equipment;
+    private final LobbyRepository lobbies;
+    private final GameRepository games;
 
     public AddItemToInventoryUseCase(ConnectedPlayerFinder connectedPlayers,
                                      HeroRepository heroes,
-                                     EquipmentRepository equipment) {
+                                     EquipmentRepository equipment,
+                                     LobbyRepository lobbies,
+                                     GameRepository games) {
         this.connectedPlayers = connectedPlayers;
         this.heroes = heroes;
         this.equipment = equipment;
+        this.lobbies = lobbies;
+        this.games = games;
     }
 
     public HeroInventoryOutput execute(AddItemToInventoryCommand command) {
         // Authenticate player (throws if invalid)
-        connectedPlayers.find(command.token());
+        Player player = connectedPlayers.find(command.token());
 
         // Find hero by ID
         HeroId heroId = HeroId.of(command.heroId());
         Hero hero = heroes.findById(heroId)
                 .orElseThrow(() -> new HeroNotFoundException(heroId));
+
+        // Check ownership: hero must belong to this player in a lobby or game
+        ensurePlayerOwnsHero(player.pseudonym(), heroId);
 
         // Find equipment by ID
         EquipmentId equipmentId = EquipmentId.of(command.equipmentId());
@@ -48,6 +65,34 @@ public final class AddItemToInventoryUseCase {
 
         // Build output
         return buildOutput(hero);
+    }
+
+    private void ensurePlayerOwnsHero(Pseudonym playerPseudonym, HeroId heroId) {
+        // Check if hero is selected in any lobby by another player
+        boolean heroOwnedByAnotherInLobby = lobbies.findAll().stream()
+                .flatMap(lobby -> lobby.members().stream())
+                .filter(member -> member.selectedHeroName().isPresent())
+                .anyMatch(member -> {
+                    String selectedHeroName = member.selectedHeroName().map(HeroName::getName).orElse(null);
+                    return selectedHeroName != null && !member.pseudonym().equals(playerPseudonym)
+                            && heroes.findByName(new HeroName(selectedHeroName))
+                                    .map(h -> h.id().equals(heroId))
+                                    .orElse(false);
+                });
+
+        if (heroOwnedByAnotherInLobby) {
+            throw new HeroNotOwnedByPlayerException();
+        }
+
+        // Check if hero is in a game with another player
+        boolean heroOwnedByAnotherInGame = games.findAll().stream()
+                .flatMap(game -> game.snapshot().participants().stream())
+                .anyMatch(participant -> participant.heroId().equals(heroId)
+                        && !participant.player().equals(playerPseudonym));
+
+        if (heroOwnedByAnotherInGame) {
+            throw new HeroNotOwnedByPlayerException();
+        }
     }
 
     private HeroInventoryOutput buildOutput(Hero hero) {

@@ -4,8 +4,10 @@ import com.rpg.api.equipment.EquipmentNotFoundExceptionMapper;
 import com.rpg.application.hero.AddItemToInventoryUseCase;
 import com.rpg.application.hero.ListHeroesUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.item.EquipmentRepository;
+import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
@@ -16,20 +18,25 @@ public final class HeroInstaller {
     private final EquipmentRepository equipment;
     private final PlayerRepository players;
     private final SessionRepository sessions;
+    private final LobbyRepository lobbies;
+    private final GameRepository games;
 
     public HeroInstaller(HeroRepository heroes, EquipmentRepository equipment,
-                         PlayerRepository players, SessionRepository sessions) {
+                         PlayerRepository players, SessionRepository sessions,
+                         LobbyRepository lobbies, GameRepository games) {
         this.heroes = heroes;
         this.equipment = equipment;
         this.players = players;
         this.sessions = sessions;
+        this.lobbies = lobbies;
+        this.games = games;
     }
 
     public void install(ResourceConfig config) {
         ConnectedPlayerFinder connectedPlayers = new ConnectedPlayerFinder(sessions, players);
         ListHeroesUseCase listHeroes = new ListHeroesUseCase(connectedPlayers, heroes);
         AddItemToInventoryUseCase addItemToInventory = new AddItemToInventoryUseCase(
-                connectedPlayers, heroes, equipment);
+                connectedPlayers, heroes, equipment, lobbies, games);
 
         config.register(new AbstractBinder() {
             @Override
@@ -45,5 +52,6 @@ public final class HeroInstaller {
         config.register(new InventoryFullExceptionMapper());
         config.register(new EquipmentNotFoundExceptionMapper());
         config.register(new ValidationExceptionMapper());
+        config.register(new HeroNotOwnedByPlayerExceptionMapper());
     }
 }

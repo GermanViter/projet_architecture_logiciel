@@ -5,12 +5,18 @@ import com.rpg.api.JsonbContextResolver;
 import com.rpg.api.session.InvalidSessionExceptionMapper;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.item.EquipmentRepository;
+import com.rpg.domain.lobby.Lobby;
+import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Email;
+import com.rpg.domain.player.Player;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
 import com.rpg.domain.session.SessionToken;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.infrastructure.equipment.StarterEquipmentCatalogue;
 import com.rpg.infrastructure.hero.StarterHeroCatalogue;
+import com.rpg.infrastructure.lobby.LobbyRegistry;
+import com.rpg.infrastructure.game.GameRegistry;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.ws.rs.core.Application;
@@ -28,6 +34,9 @@ import java.util.Optional;
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayer;
+import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayerWithPseudonym;
+import static com.rpg.domain.player.fixtures.PseudonymFixture.aPseudonym;
+import static com.rpg.domain.player.fixtures.PseudonymFixture.anotherPseudonym;
 import static com.rpg.domain.session.fixtures.SessionTokenFixture.VALID_TOKEN;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -38,13 +47,17 @@ class HeroInventoryResourceTest extends JerseyTest {
     private static final SessionRepository SESSIONS = mock(SessionRepository.class);
     private static HeroRepository HERO_CATALOGUE;
     private static EquipmentRepository EQUIP_CATALOGUE;
+    private static LobbyRepository LOBBY_REGISTRY;
+    private static GameRepository GAME_REGISTRY;
 
     @Override
     protected Application configure() {
         HERO_CATALOGUE = StarterHeroCatalogue.create();
         EQUIP_CATALOGUE = StarterEquipmentCatalogue.create();
+        LOBBY_REGISTRY = new LobbyRegistry();
+        GAME_REGISTRY = new GameRegistry();
         ResourceConfig config = new ResourceConfig();
-        new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS).install(config);
+        new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY).install(config);
         config.register(new InvalidSessionExceptionMapper());
         config.register(new JsonbContextResolver());
         config.register(new FallbackExceptionMapper());
@@ -58,6 +71,15 @@ class HeroInventoryResourceTest extends JerseyTest {
         Email email = anEmail();
         when(SESSIONS.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
         when(PLAYERS.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
+
+        // Set up a lobby where the player has selected the hero
+        Player player = aPlayer();
+        Lobby lobby = Lobby.openedBy(player.pseudonym());
+        LOBBY_REGISTRY.addLobby(lobby);
+        lobby.join(player.pseudonym());
+        String heroId = findHeroId("Aldric");
+        var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
+        lobby.selectHero(player.pseudonym(), hero);
     }
 
     @Test
@@ -148,6 +170,29 @@ class HeroInventoryResourceTest extends JerseyTest {
 
             JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
             assertThat(body.getString("error")).isEqualTo("INVALID_REQUEST");
+        }
+    }
+
+    @Test
+    void addItemToInventory_heroOwnedByAnotherPlayer_returns403() {
+        // Create another lobby where a different player owns the hero
+        Player otherPlayer = aPlayerWithPseudonym("Bob");
+        Lobby otherLobby = Lobby.openedBy(otherPlayer.pseudonym());
+        LOBBY_REGISTRY.addLobby(otherLobby);
+        otherLobby.join(otherPlayer.pseudonym());
+        String heroId = findHeroId("Elowen"); // Different hero
+        var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
+        otherLobby.selectHero(otherPlayer.pseudonym(), hero);
+
+        // Current player (Alice) tries to add item to Bob's hero
+        try (Response response = target("heroes/" + heroId + "/inventory").request()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
+                .post(jakarta.ws.rs.client.Entity.json(new AddItemRequest("axe")))) {
+
+            assertThat(response.getStatus()).isEqualTo(Response.Status.FORBIDDEN.getStatusCode());
+
+            JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
+            assertThat(body.getString("error")).isEqualTo("FORBIDDEN");
         }
     }
 
