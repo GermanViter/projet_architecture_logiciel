@@ -30,4 +30,11 @@ public class HeroRegistry implements HeroRepository {
                 .filter(hero -> hero.name().equals(name))
                 .findFirst();
     }
+
+    @Override
+    public List<Hero> findByOwnerId(String ownerId) {
+        return heroes.stream()
+                .filter(hero -> hero.ownerId().equals(ownerId))
+                .toList();
+    }
 }

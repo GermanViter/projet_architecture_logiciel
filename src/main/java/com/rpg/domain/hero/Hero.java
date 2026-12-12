@@ -1,11 +1,10 @@
 package com.rpg.domain.hero;
-import com.rpg.domain.hero.exceptions.*;
-import com.rpg.domain.item.exceptions.*;
-import java.util.*;
+
+import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
+import com.rpg.domain.hero.exceptions.ClassRestrictionException;
 import com.rpg.domain.hero.role.CharacterRole;
-import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.Equipable;
@@ -13,15 +12,12 @@ import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
 import com.rpg.domain.item.Potion;
 import com.rpg.domain.item.Usable;
-import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import com.rpg.domain.item.Weapon;
+import com.rpg.domain.item.exceptions.ItemNotOwnedException;
+
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-
-
-
-
-
 
 public final class Hero {
     private static final int STARTING_LEVEL = 1;
@@ -29,6 +25,7 @@ public final class Hero {
     private static final int UNARMED_DAMAGE = 1;
 
     private final HeroId id;
+    private final String ownerId;
     private final HeroName name;
     private final List<Characteristic> characteristics;
     private final Inventory inventory;
@@ -40,7 +37,12 @@ public final class Hero {
     private Armor equippedArmor;
 
     public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role) {
-        this.id = HeroId.generate();
+        this(HeroId.generate(), "", name, characteristics, role);
+    }
+
+    public Hero(HeroId id, String ownerId, HeroName name, List<Characteristic> characteristics, CharacterRole role) {
+        this.id = id;
+        this.ownerId = ownerId != null ? ownerId : "";
         this.name = name;
         this.characteristics = characteristics != null ? new ArrayList<>(characteristics) : new ArrayList<>();
         this.role = role;
@@ -124,6 +126,10 @@ public final class Hero {
 
     public HeroId id() {
         return id;
+    }
+
+    public String ownerId() {
+        return ownerId;
     }
 
     public HeroName name() {
