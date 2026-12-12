@@ -22,6 +22,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.domain.hero.fixtures.HeroFixture.AVERAGE_SCORE;
+import static com.rpg.domain.hero.fixtures.HeroFixture.DISTINCT_HERO_NAMES;
+import static com.rpg.domain.hero.fixtures.HeroFixture.HERO_NAME;
+import static com.rpg.domain.hero.fixtures.HeroFixture.OTHER_HERO_NAME;
 import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayer;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.OTHER_VALUE;
@@ -31,7 +35,10 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ListHeroesUseCaseTest {
-    private static final int DEFAULT_SCORE = 10;
+
+    private static final String FIRST_HERO_ID = "h-1";
+    private static final String SECOND_HERO_ID = "h-2";
+    private static final String OTHER_HERO_ID = "h-3";
 
     @Mock
     private SessionRepository sessions;
@@ -50,26 +57,31 @@ class ListHeroesUseCaseTest {
 
     @Test
     void execute_playerWithNoHeroes_returnsEmptyList() {
+        // Given
         whenPlayerIsAuthenticated();
 
+        // When
         List<HeroSummaryOutput> result = useCase.execute(new ListHeroesCommand(VALID_TOKEN));
 
+        // Then
         assertThat(result).isEmpty();
     }
 
     @Test
     void execute_multipleHeroes_returnsOnlyConnectedPlayersHeroesOldestToNewest() {
+        // Given
         whenPlayerIsAuthenticated();
+        registry.addHero(hero(FIRST_HERO_ID, VALID_VALUE, HERO_NAME));
+        registry.addHero(hero(OTHER_HERO_ID, OTHER_VALUE, OTHER_HERO_NAME));
+        registry.addHero(hero(SECOND_HERO_ID, VALID_VALUE, DISTINCT_HERO_NAMES.get(2)));
 
-        registry.addHero(hero("h-1", VALID_VALUE, "Aldric"));
-        registry.addHero(hero("h-3", OTHER_VALUE, "Elowen"));
-        registry.addHero(hero("h-2", VALID_VALUE, "Brunhild"));
-
+        // When
         List<HeroSummaryOutput> result = useCase.execute(new ListHeroesCommand(VALID_TOKEN));
 
+        // Then
         assertThat(result).hasSize(2);
-        assertThat(result.get(0).id()).isEqualTo("h-1");
-        assertThat(result.get(1).id()).isEqualTo("h-2");
+        assertThat(result.get(0).id()).isEqualTo(FIRST_HERO_ID);
+        assertThat(result.get(1).id()).isEqualTo(SECOND_HERO_ID);
     }
 
     private void whenPlayerIsAuthenticated() {
@@ -79,7 +91,7 @@ class ListHeroesUseCaseTest {
 
     private Hero hero(String id, String ownerId, String name) {
         List<Characteristic> stats = Arrays.stream(Characteristics.values())
-                .map(type -> new Characteristic(type, DEFAULT_SCORE))
+                .map(type -> new Characteristic(type, AVERAGE_SCORE))
                 .toList();
         return new Hero(HeroId.of(id), ownerId, new HeroName(name), stats, new Warrior());
     }
