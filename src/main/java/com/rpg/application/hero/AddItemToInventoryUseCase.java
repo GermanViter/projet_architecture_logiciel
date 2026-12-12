@@ -3,6 +3,7 @@ package com.rpg.application.hero;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
+import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
 import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
