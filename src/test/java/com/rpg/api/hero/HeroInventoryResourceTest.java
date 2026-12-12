@@ -145,6 +145,9 @@ class HeroInventoryResourceTest extends JerseyTest {
                 .post(jakarta.ws.rs.client.Entity.json("{}"))) {
 
             assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
+
+            JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
+            assertThat(body.getString("error")).isEqualTo("INVALID_REQUEST");
         }
     }
 

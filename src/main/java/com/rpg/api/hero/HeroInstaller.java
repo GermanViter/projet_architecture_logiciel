@@ -44,5 +44,6 @@ public final class HeroInstaller {
         config.register(new CharacterNameNotValidExceptionMapper());
         config.register(new InventoryFullExceptionMapper());
         config.register(new EquipmentNotFoundExceptionMapper());
+        config.register(new ValidationExceptionMapper());
     }
 }
