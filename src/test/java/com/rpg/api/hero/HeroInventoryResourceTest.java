@@ -35,8 +35,6 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayer;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayerWithPseudonym;
-import static com.rpg.domain.player.fixtures.PseudonymFixture.aPseudonym;
-import static com.rpg.domain.player.fixtures.PseudonymFixture.anotherPseudonym;
 import static com.rpg.domain.session.fixtures.SessionTokenFixture.VALID_TOKEN;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -76,7 +74,6 @@ class HeroInventoryResourceTest extends JerseyTest {
         Player player = aPlayer();
         Lobby lobby = Lobby.openedBy(player.pseudonym());
         LOBBY_REGISTRY.addLobby(lobby);
-        lobby.join(player.pseudonym());
         String heroId = findHeroId("Aldric");
         var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
         lobby.selectHero(player.pseudonym(), hero);
@@ -179,7 +176,6 @@ class HeroInventoryResourceTest extends JerseyTest {
         Player otherPlayer = aPlayerWithPseudonym("Bob");
         Lobby otherLobby = Lobby.openedBy(otherPlayer.pseudonym());
         LOBBY_REGISTRY.addLobby(otherLobby);
-        otherLobby.join(otherPlayer.pseudonym());
         String heroId = findHeroId("Elowen"); // Different hero
         var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
         otherLobby.selectHero(otherPlayer.pseudonym(), hero);
