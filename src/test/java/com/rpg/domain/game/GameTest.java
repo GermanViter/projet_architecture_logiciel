@@ -1,5 +1,6 @@
 package com.rpg.domain.game;
 
+import com.rpg.domain.hero.Hero;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -7,9 +8,13 @@ import java.util.List;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.game.fixtures.GameFixture.aGame;
+import static com.rpg.domain.game.fixtures.GameFixture.aGameBetween;
 import static com.rpg.domain.game.fixtures.GameFixture.aLobbyId;
 import static com.rpg.domain.game.fixtures.GameFixture.aParticipant;
 import static com.rpg.domain.game.fixtures.GameFixture.anotherParticipant;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
+import static com.rpg.domain.hero.fixtures.HeroFixture.anotherHero;
+import static com.rpg.domain.player.fixtures.PseudonymFixture.aPseudonym;
 
 class GameTest {
 
@@ -57,5 +62,35 @@ class GameTest {
         assertThat(game.snapshot().participants())
                 .containsExactly(participant.snapshot(), opponent.snapshot())
                 .inOrder();
+    }
+
+    @Test
+    void hasPlayerPlayingHero_playerWithThatHero_isTrue() {
+        Hero hero = aHero();
+        Game game = aGameBetween(hero, anotherHero());
+
+        boolean playing = game.hasPlayerPlayingHero(aPseudonym(), hero.id());
+
+        assertThat(playing).isTrue();
+    }
+
+    @Test
+    void hasPlayerPlayingHero_heroOfAnotherParticipant_isFalse() {
+        Hero opponentHero = anotherHero();
+        Game game = aGameBetween(aHero(), opponentHero);
+
+        boolean playing = game.hasPlayerPlayingHero(aPseudonym(), opponentHero.id());
+
+        assertThat(playing).isFalse();
+    }
+
+    @Test
+    void hasPlayerPlayingHero_heroNotInTheGame_isFalse() {
+        Game game = aGame();
+        Hero heroOutsideTheGame = aHero();
+
+        boolean playing = game.hasPlayerPlayingHero(aPseudonym(), heroOutsideTheGame.id());
+
+        assertThat(playing).isFalse();
     }
 }

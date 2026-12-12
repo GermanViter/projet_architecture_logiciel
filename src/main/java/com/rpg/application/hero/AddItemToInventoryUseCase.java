@@ -3,7 +3,6 @@ package com.rpg.application.hero;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
-import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
 import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
@@ -54,30 +53,20 @@ public final class AddItemToInventoryUseCase {
         return buildOutput(hero);
     }
 
-    private void ensurePlayerOwnsHero(Pseudonym playerPseudonym, HeroId heroId) {
-        boolean heroOwnedByAnotherInLobby = lobbies.findAll().stream()
-                .flatMap(lobby -> lobby.members().stream())
-                .filter(member -> member.selectedHeroName().isPresent())
-                .anyMatch(member -> {
-                    String selectedHeroName = member.selectedHeroName().map(HeroName::getName).orElse(null);
-                    return selectedHeroName != null && !member.pseudonym().equals(playerPseudonym)
-                            && heroes.findByName(new HeroName(selectedHeroName))
-                                    .map(h -> h.id().equals(heroId))
-                                    .orElse(false);
-                });
-
-        if (heroOwnedByAnotherInLobby) {
+    private void ensurePlayerOwnsHero(Pseudonym player, HeroId heroId) {
+        if (!hasSelectedInALobby(player, heroId) && !playsInAGame(player, heroId)) {
             throw new HeroNotOwnedByPlayerException();
         }
+    }
 
-        boolean heroOwnedByAnotherInGame = games.findAll().stream()
-                .flatMap(game -> game.snapshot().participants().stream())
-                .anyMatch(participant -> participant.heroId().equals(heroId)
-                        && !participant.player().equals(playerPseudonym));
+    private boolean hasSelectedInALobby(Pseudonym player, HeroId heroId) {
+        return lobbies.findAll().stream()
+                .anyMatch(lobby -> lobby.hasPlayerSelectedHero(player, heroId));
+    }
 
-        if (heroOwnedByAnotherInGame) {
-            throw new HeroNotOwnedByPlayerException();
-        }
+    private boolean playsInAGame(Pseudonym player, HeroId heroId) {
+        return games.findAll().stream()
+                .anyMatch(game -> game.hasPlayerPlayingHero(player, heroId));
     }
 
     private HeroInventoryOutput buildOutput(Hero hero) {

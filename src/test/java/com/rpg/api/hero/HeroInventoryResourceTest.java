@@ -188,6 +188,21 @@ class HeroInventoryResourceTest extends JerseyTest {
         }
     }
 
+    @Test
+    void addItemToInventory_heroSelectedByNobody_returns403() {
+        String heroId = findHeroId("Brunhild");
+
+        try (Response response = target("heroes/" + heroId + "/inventory").request()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
+                .post(jakarta.ws.rs.client.Entity.json(new AddItemRequest("axe")))) {
+
+            assertThat(response.getStatus()).isEqualTo(Response.Status.FORBIDDEN.getStatusCode());
+
+            JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
+            assertThat(body.getString("error")).isEqualTo("FORBIDDEN");
+        }
+    }
+
     private String findHeroId(String heroName) {
         return HERO_CATALOGUE.findByName(new com.rpg.domain.hero.HeroName(heroName))
                 .map(hero -> hero.id().getValue())

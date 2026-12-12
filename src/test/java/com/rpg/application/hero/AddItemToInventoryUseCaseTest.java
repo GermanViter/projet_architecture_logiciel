@@ -11,7 +11,11 @@ import com.rpg.domain.item.EquipmentId;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
 import com.rpg.domain.item.exceptions.InventoryFullException;
+import com.rpg.domain.lobby.Lobby;
 import com.rpg.domain.lobby.LobbyRepository;
+import com.rpg.domain.game.Game;
+import com.rpg.domain.game.Participant;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.player.Email;
 import com.rpg.domain.player.PlayerRepository;
@@ -23,12 +27,15 @@ import com.rpg.infrastructure.hero.StarterHeroCatalogue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
 import static com.rpg.domain.player.fixtures.PlayerFixture.aPlayer;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.aPseudonym;
+import static com.rpg.domain.player.fixtures.PseudonymFixture.anotherPseudonym;
+import static com.rpg.domain.game.fixtures.GameFixture.aLobbyId;
 import static com.rpg.domain.session.fixtures.SessionTokenFixture.VALID_TOKEN;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -36,6 +43,8 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 class AddItemToInventoryUseCaseTest {
+    private static final int INVENTORY_SIZE_AFTER_ONE_ADDITION = 3;
+
     private final HeroRepository heroes = mock(HeroRepository.class);
     private final EquipmentRepository equipment = mock(EquipmentRepository.class);
     private final PlayerRepository players = mock(PlayerRepository.class);
@@ -63,7 +72,8 @@ class AddItemToInventoryUseCaseTest {
 
         when(heroes.findById(hero.id())).thenReturn(Optional.of(hero));
         when(equipment.findById(EquipmentId.of("axe"))).thenReturn(Optional.of(axe));
-        when(equipment.findAll()).thenReturn(java.util.List.of(axe));
+        when(equipment.findAll()).thenReturn(List.of(axe));
+        when(lobbies.findAll()).thenReturn(List.of(aLobbyWhereThePlayerSelected(hero)));
     }
 
     @Test
@@ -74,7 +84,7 @@ class AddItemToInventoryUseCaseTest {
         assertThat(output.heroId()).isEqualTo(hero.id().getValue());
         assertThat(output.name()).isEqualTo("Aldric");
         assertThat(output.level()).isEqualTo(1);
-        assertThat(output.inventory()).hasSize(3);
+        assertThat(output.inventory()).hasSize(INVENTORY_SIZE_AFTER_ONE_ADDITION);
 
         boolean foundAxe = false;
         for (HeroInventoryOutput.InventoryItemOutput item : output.inventory()) {
@@ -111,6 +121,7 @@ class AddItemToInventoryUseCaseTest {
             fullHero.addItem(axe.item());
         }
         when(heroes.findById(fullHero.id())).thenReturn(Optional.of(fullHero));
+        when(lobbies.findAll()).thenReturn(List.of(aLobbyWhereThePlayerSelected(fullHero)));
 
         assertThrows(InventoryFullException.class, () ->
                 useCase.execute(new AddItemToInventoryCommand(VALID_TOKEN, fullHero.id().getValue(), "axe")));
@@ -120,5 +131,41 @@ class AddItemToInventoryUseCaseTest {
     void execute_missingToken_throwsInvalidSessionException() {
         assertThrows(com.rpg.domain.session.exceptions.InvalidSessionException.class, () ->
                 useCase.execute(new AddItemToInventoryCommand("", hero.id().getValue(), "axe")));
+    }
+
+    @Test
+    void execute_heroSelectedByNobody_throwsHeroNotOwnedByPlayerException() {
+        when(lobbies.findAll()).thenReturn(List.of());
+
+        assertThrows(HeroNotOwnedByPlayerException.class, () ->
+                useCase.execute(new AddItemToInventoryCommand(VALID_TOKEN, hero.id().getValue(), "axe")));
+    }
+
+    @Test
+    void execute_heroSelectedByAnotherPlayer_throwsHeroNotOwnedByPlayerException() {
+        Lobby lobby = Lobby.openedBy(anotherPseudonym());
+        lobby.selectHero(anotherPseudonym(), hero);
+        when(lobbies.findAll()).thenReturn(List.of(lobby));
+
+        assertThrows(HeroNotOwnedByPlayerException.class, () ->
+                useCase.execute(new AddItemToInventoryCommand(VALID_TOKEN, hero.id().getValue(), "axe")));
+    }
+
+    @Test
+    void execute_heroPlayedByThePlayerInAGame_addsItem() {
+        when(lobbies.findAll()).thenReturn(List.of());
+        Game game = Game.startedFrom(aLobbyId(), List.of(new Participant(aPlayer().pseudonym(), hero)));
+        when(games.findAll()).thenReturn(List.of(game));
+
+        HeroInventoryOutput output = useCase.execute(new AddItemToInventoryCommand(
+                VALID_TOKEN, hero.id().getValue(), "axe"));
+
+        assertThat(output.inventory()).hasSize(INVENTORY_SIZE_AFTER_ONE_ADDITION);
+    }
+
+    private static Lobby aLobbyWhereThePlayerSelected(Hero selectedHero) {
+        Lobby lobby = Lobby.openedBy(aPlayer().pseudonym());
+        lobby.selectHero(aPlayer().pseudonym(), selectedHero);
+        return lobby;
     }
 }

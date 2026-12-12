@@ -1,6 +1,8 @@
 package com.rpg.domain.game;
 
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.lobby.LobbyId;
+import com.rpg.domain.player.Pseudonym;
 
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +29,10 @@ public final class Game {
 
     public GameId id() {
         return id;
+    }
+
+    public boolean hasPlayerPlayingHero(Pseudonym player, HeroId heroId) {
+        return participants.stream().anyMatch(participant -> participant.plays(player, heroId));
     }
 
     public GameSnapshot snapshot() {

@@ -3,6 +3,7 @@ package com.rpg.domain.lobby;
 import com.rpg.domain.game.Game;
 import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
@@ -94,6 +95,10 @@ public final class Lobby {
 
     public synchronized boolean hasMember(Pseudonym pseudonym) {
         return findMember(pseudonym).isPresent();
+    }
+
+    public synchronized boolean hasPlayerSelectedHero(Pseudonym player, HeroId heroId) {
+        return members.stream().anyMatch(member -> member.hasSelected(player, heroId));
     }
 
     public synchronized boolean isEmpty() {
