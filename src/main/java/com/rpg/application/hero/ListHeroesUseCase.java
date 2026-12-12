@@ -3,7 +3,7 @@ package com.rpg.application.hero;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.player.Player;
-
+import java.util.Locale;
 import java.util.List;
 
 public final class ListHeroesUseCase {
@@ -21,7 +21,7 @@ public final class ListHeroesUseCase {
                 .map(hero -> HeroSummaryOutput.from(
                         hero,
                         "HUMAN",
-                        hero.role().getClass().getSimpleName().toUpperCase()
+                        hero.role().getClass().getSimpleName().toUpperCase(Locale.ROOT)
                 ))
                 .toList();
     }
