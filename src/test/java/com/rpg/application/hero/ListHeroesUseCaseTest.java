@@ -39,6 +39,11 @@ class ListHeroesUseCaseTest {
     private static final String FIRST_HERO_ID = "h-1";
     private static final String SECOND_HERO_ID = "h-2";
     private static final String OTHER_HERO_ID = "h-3";
+    private static final String THIRD_HERO_NAME = DISTINCT_HERO_NAMES.get(2);
+    private static final int SINGLE_HERO_COUNT = 1;
+    private static final int EXPECTED_HERO_COUNT = 2;
+    private static final int FIRST_INDEX = 0;
+    private static final int SECOND_INDEX = 1;
 
     @Mock
     private SessionRepository sessions;
@@ -68,20 +73,34 @@ class ListHeroesUseCaseTest {
     }
 
     @Test
-    void execute_multipleHeroes_returnsOnlyConnectedPlayersHeroesOldestToNewest() {
+    void execute_singleHero_returnsOneHeroForConnectedPlayer() {
         // Given
         whenPlayerIsAuthenticated();
         registry.addHero(hero(FIRST_HERO_ID, VALID_VALUE, HERO_NAME));
-        registry.addHero(hero(OTHER_HERO_ID, OTHER_VALUE, OTHER_HERO_NAME));
-        registry.addHero(hero(SECOND_HERO_ID, VALID_VALUE, DISTINCT_HERO_NAMES.get(2)));
 
         // When
         List<HeroSummaryOutput> result = useCase.execute(new ListHeroesCommand(VALID_TOKEN));
 
         // Then
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).id()).isEqualTo(FIRST_HERO_ID);
-        assertThat(result.get(1).id()).isEqualTo(SECOND_HERO_ID);
+        assertThat(result).hasSize(SINGLE_HERO_COUNT);
+        assertThat(result.get(FIRST_INDEX).id()).isEqualTo(FIRST_HERO_ID);
+    }
+
+    @Test
+    void execute_multipleHeroes_returnsOnlyConnectedPlayersHeroesOldestToNewest() {
+        // Given
+        whenPlayerIsAuthenticated();
+        registry.addHero(hero(FIRST_HERO_ID, VALID_VALUE, HERO_NAME));
+        registry.addHero(hero(OTHER_HERO_ID, OTHER_VALUE, OTHER_HERO_NAME));
+        registry.addHero(hero(SECOND_HERO_ID, VALID_VALUE, THIRD_HERO_NAME));
+
+        // When
+        List<HeroSummaryOutput> result = useCase.execute(new ListHeroesCommand(VALID_TOKEN));
+
+        // Then
+        assertThat(result).hasSize(EXPECTED_HERO_COUNT);
+        assertThat(result.get(FIRST_INDEX).id()).isEqualTo(FIRST_HERO_ID);
+        assertThat(result.get(SECOND_INDEX).id()).isEqualTo(SECOND_HERO_ID);
     }
 
     private void whenPlayerIsAuthenticated() {
