@@ -11,6 +11,8 @@ import com.rpg.domain.item.EquipmentId;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
 import com.rpg.domain.item.exceptions.InventoryFullException;
+import com.rpg.domain.lobby.LobbyRepository;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.player.Email;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.player.Pseudonym;
@@ -38,8 +40,11 @@ class AddItemToInventoryUseCaseTest {
     private final EquipmentRepository equipment = mock(EquipmentRepository.class);
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final SessionRepository sessions = mock(SessionRepository.class);
+    private final LobbyRepository lobbies = mock(LobbyRepository.class);
+    private final GameRepository games = mock(GameRepository.class);
     private final ConnectedPlayerFinder connectedPlayers = new ConnectedPlayerFinder(sessions, players);
-    private final AddItemToInventoryUseCase useCase = new AddItemToInventoryUseCase(connectedPlayers, heroes, equipment);
+    private final AddItemToInventoryUseCase useCase = new AddItemToInventoryUseCase(
+            connectedPlayers, heroes, equipment, lobbies, games);
 
     private Hero hero;
     private Equipment axe;
@@ -47,7 +52,7 @@ class AddItemToInventoryUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        reset(heroes, equipment, players, sessions);
+        reset(heroes, equipment, players, sessions, lobbies, games);
 
         email = anEmail();
         when(sessions.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
