@@ -3,8 +3,7 @@ import com.rpg.domain.item.exceptions.*;
 import java.util.*;
 import java.util.ArrayList;
 import java.util.List;
-
-
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public class Inventory {
 
@@ -12,6 +11,7 @@ public class Inventory {
 
     private final int capacity;
     private final List<Item> items;
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
     public Inventory() {
         this(DEFAULT_CAPACITY);
@@ -23,28 +23,62 @@ public class Inventory {
     }
 
     public void addItem(Item item) {
-        if (isFull()) {
-            throw new InventoryFullException();
+        lock.writeLock().lock();
+        try {
+            if (items.size() >= capacity) {
+                throw new InventoryFullException();
+            }
+            items.add(item);
+        } finally {
+            lock.writeLock().unlock();
         }
-        items.add(item);
     }
 
     public void removeItem(Item item) {
-        if (!items.contains(item)) {
-            throw new ItemNotOwnedException(item);
+        lock.writeLock().lock();
+        try {
+            if (!items.contains(item)) {
+                throw new ItemNotOwnedException(item);
+            }
+            items.remove(item);
+        } finally {
+            lock.writeLock().unlock();
         }
-        items.remove(item);
     }
 
     public boolean contains(Item item) {
-        return items.contains(item);
+        lock.readLock().lock();
+        try {
+            return items.contains(item);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     public boolean isFull() {
-        return items.size() >= capacity;
+        lock.readLock().lock();
+        try {
+            return items.size() >= capacity;
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     public int size() {
-        return items.size();
+        lock.readLock().lock();
+        try {
+            return items.size();
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    public List<Item> items() {
+        lock.readLock().lock();
+        try {
+            return List.copyOf(items);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 }

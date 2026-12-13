@@ -1,6 +1,7 @@
 package com.rpg.domain.game;
 
 import com.rpg.domain.hero.Hero;
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.player.Pseudonym;
 
 import java.util.Objects;
@@ -12,6 +13,10 @@ public final class Participant {
     public Participant(Pseudonym player, Hero hero) {
         this.player = Objects.requireNonNull(player);
         this.hero = Objects.requireNonNull(hero);
+    }
+
+    boolean plays(Pseudonym player, HeroId heroId) {
+        return this.player.equals(player) && hero.id().equals(heroId);
     }
 
     ParticipantSnapshot snapshot() {

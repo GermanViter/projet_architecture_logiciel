@@ -1,5 +1,6 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
@@ -440,6 +441,51 @@ class LobbyTest {
         Lobby lobby = aLobbyReadyToStartWithMembers(MIN_PLAYERS);
         lobby.startGame(aPseudonym());
         return lobby;
+    }
+
+    @Test
+    void hasPlayerSelectedHero_heroSelectedByThatPlayer_isTrue() {
+        Lobby lobby = aLobby();
+        Hero hero = aHero();
+        lobby.selectHero(aPseudonym(), hero);
+
+        boolean selected = lobby.hasPlayerSelectedHero(aPseudonym(), hero.id());
+
+        assertThat(selected).isTrue();
+    }
+
+    @Test
+    void hasPlayerSelectedHero_noHeroSelected_isFalse() {
+        Lobby lobby = aLobby();
+        Hero hero = aHero();
+
+        boolean selected = lobby.hasPlayerSelectedHero(aPseudonym(), hero.id());
+
+        assertThat(selected).isFalse();
+    }
+
+    @Test
+    void hasPlayerSelectedHero_heroSelectedByAnotherMember_isFalse() {
+        Lobby lobby = aLobby();
+        lobby.join(anotherPseudonym());
+        Hero hero = aHero();
+        lobby.selectHero(anotherPseudonym(), hero);
+
+        boolean selected = lobby.hasPlayerSelectedHero(aPseudonym(), hero.id());
+
+        assertThat(selected).isFalse();
+    }
+
+    @Test
+    void hasPlayerSelectedHero_heroReplacedByAnotherOne_isFalse() {
+        Lobby lobby = aLobby();
+        Hero replacedHero = aHero();
+        lobby.selectHero(aPseudonym(), replacedHero);
+        lobby.selectHero(aPseudonym(), anotherHero());
+
+        boolean selected = lobby.hasPlayerSelectedHero(aPseudonym(), replacedHero.id());
+
+        assertThat(selected).isFalse();
     }
 
     private static Optional<HeroName> selectedHeroOf(Lobby lobby, Pseudonym player) {
