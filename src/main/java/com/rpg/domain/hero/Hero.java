@@ -4,6 +4,9 @@ import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.exceptions.ClassRestrictionException;
+import com.rpg.domain.hero.exceptions.HeroOutOfCombatException;
+import com.rpg.domain.hero.exceptions.InvalidTargetException;
+import com.rpg.domain.hero.exceptions.TargetOutOfCombatException;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.species.Species;
 import com.rpg.domain.item.Armor;
@@ -23,7 +26,8 @@ import java.util.Optional;
 public final class Hero {
     private static final int STARTING_LEVEL = 1;
     private static final int STARTING_EXPERIENCE = 0;
-    private static final int UNARMED_DAMAGE = 1;
+    private static final int NO_MODIFIER = 0;
+    private static final int NO_HIT_POINTS = 0;
 
     private final HeroId id;
     private final String ownerId;
@@ -107,6 +111,14 @@ public final class Hero {
         this.equippedArmor = armor;
     }
 
+    public void unequipWeapon() {
+        this.equippedWeapon = null;
+    }
+
+    public void unequipArmor() {
+        this.equippedArmor = null;
+    }
+
     private void ensureCanEquip(Equipable item) {
         if (!hasItem(item)) {
             throw new ItemNotOwnedException(item);
@@ -140,7 +152,7 @@ public final class Hero {
     }
 
     public void takeDamage(int amount) {
-        this.currentHp = Math.max(0, this.currentHp - amount);
+        this.currentHp = Math.max(NO_HIT_POINTS, this.currentHp - amount);
     }
 
     public void heal(int amount) {
@@ -151,11 +163,32 @@ public final class Hero {
         return currentHp;
     }
 
-    public int attack(DiceRoller roller) {
-        if (equippedWeapon == null) {
-            return UNARMED_DAMAGE;
+    public boolean isDefeated() {
+        return currentHp == NO_HIT_POINTS;
+    }
+
+    public AttackResult attack(Hero target, DiceRoller roller) {
+        ensureCanAttack(target);
+        return wornAttack().against(target, roller);
+    }
+
+    private void ensureCanAttack(Hero target) {
+        if (isDefeated()) {
+            throw new HeroOutOfCombatException(name);
         }
-        return equippedWeapon.getDamage().roll(roller);
+        if (target.isDefeated()) {
+            throw new TargetOutOfCombatException(target.name);
+        }
+        if (id.equals(target.id)) {
+            throw new InvalidTargetException(name);
+        }
+    }
+
+    private Attack wornAttack() {
+        AttackProfile profile = equippedWeapon()
+                .map(Weapon::attackProfile)
+                .orElse(AttackProfile.FISTS);
+        return new Attack(profile.damage(), modifierOf(profile.characteristic()));
     }
 
     public HeroId id() {
@@ -217,18 +250,20 @@ public final class Hero {
     }
 
     public int armorClass() {
-        int dexterityModifier = getCharacteristic(Characteristics.DEXTERITY)
-                .map(Characteristic::modifier)
-                .orElse(0);
+        int dexterityModifier = modifierOf(Characteristics.DEXTERITY);
         return equippedArmor()
                 .map(armor -> armor.armorClass(dexterityModifier))
                 .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
     }
 
     public int maxHp() {
-        int constitutionModifier = getCharacteristic(Characteristics.CONSTITUTION)
-                .map(Characteristic::modifier)
-                .orElse(0);
+        int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
         return Math.max(1, role.baseHp() + constitutionModifier);
+    }
+
+    private int modifierOf(Characteristics type) {
+        return getCharacteristic(type)
+                .map(Characteristic::modifier)
+                .orElse(NO_MODIFIER);
     }
 }

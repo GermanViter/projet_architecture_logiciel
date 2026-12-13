@@ -9,8 +9,10 @@ import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.hero.species.Species;
 import com.rpg.domain.item.Armor;
+import com.rpg.domain.item.Item;
 import com.rpg.domain.item.Weapon;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static com.rpg.domain.player.fixtures.PseudonymFixture.OTHER_VALUE;
@@ -32,6 +34,7 @@ public final class HeroFixture {
     public static final int AVERAGE_SCORE = 10;
     public static final int LOW_DEXTERITY = 8;
     public static final int HIGH_DEXTERITY = 14;
+    public static final int HIGH_STRENGTH = 16;
     public static final int ODD_SCORE_BELOW_BOUNDARY = 15;
     public static final int EVEN_SCORE_AT_BOUNDARY = 16;
 
@@ -70,8 +73,29 @@ public final class HeroFixture {
         return heroWith(OWNED_HERO_ID_RAW, VALID_VALUE, OWNED_HERO_NAME_RAW, ODD_SCORE_BELOW_BOUNDARY, EVEN_SCORE_AT_BOUNDARY);
     }
 
+    public static Hero aHeroWithStrength(int strength) {
+        return new Hero(new HeroName(HERO_NAME), averageCharacteristicsWith(Characteristics.STRENGTH, strength), new Warrior());
+    }
+
+    public static Hero aHeroWithStrengthWielding(int strength, Weapon weapon) {
+        return wielding(aHeroWithStrength(strength), weapon);
+    }
+
+    public static Hero aHeroWithDexterityWielding(int dexterity, Weapon weapon) {
+        return wielding(aHeroWithDexterity(dexterity), weapon);
+    }
+
+    public static Hero aRangerWithDexterityWearing(int dexterity, Armor armor) {
+        Hero ranger = new Hero(new HeroName(HERO_NAME), averageCharacteristicsWith(Characteristics.DEXTERITY, dexterity), new Ranger());
+        return wearing(ranger, armor);
+    }
+
     public static Hero anOtherPlayerHero() {
         return heroWith(OTHER_HERO_ID_RAW, OTHER_VALUE, OTHER_HERO_NAME_RAW, AVERAGE_SCORE, 12);
+    }
+
+    public static Hero aHeroOwning(Item... items) {
+        return owning(aHero(), items);
     }
 
     public static Hero aHeroOwning(Weapon... weapons) {
@@ -134,6 +158,23 @@ public final class HeroFixture {
         );
     }
 
+    private static Hero wearing(Hero hero, Armor armor) {
+        owning(hero, armor).equipArmor(armor);
+        return hero;
+    }
+
+    private static Hero wielding(Hero hero, Weapon weapon) {
+        owning(hero, weapon).equipWeapon(weapon);
+        return hero;
+    }
+
+    private static Hero owning(Hero hero, Item... items) {
+        for (Item item : items) {
+            hero.addItem(item);
+        }
+        return hero;
+    }
+
     public static Hero heroWith(String id, String ownerId, String name, int strengthScore, int constitutionScore) {
         return new Hero(
                 HeroId.of(id),
@@ -154,5 +195,11 @@ public final class HeroFixture {
                 new Characteristic(Characteristics.WISDOM, 10),
                 new Characteristic(Characteristics.CHARISMA, 10)
         );
+    }
+
+    private static List<Characteristic> averageCharacteristicsWith(Characteristics chosenType, int score) {
+        return Arrays.stream(Characteristics.values())
+                .map(type -> new Characteristic(type, type == chosenType ? score : AVERAGE_SCORE))
+                .toList();
     }
 }
