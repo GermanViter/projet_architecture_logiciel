@@ -8,7 +8,9 @@ import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.hero.fixtures.HeroFixture;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.player.Player;
+import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.player.fixtures.PlayerFixture;
+import com.rpg.domain.session.SessionRepository;
 import com.rpg.domain.session.SessionToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,18 +24,21 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 class GetHeroDetailsUseCaseTest {
-    private final ConnectedPlayerFinder connectedPlayers = mock(ConnectedPlayerFinder.class);
+    private final SessionRepository sessions = mock(SessionRepository.class);
+    private final PlayerRepository players = mock(PlayerRepository.class);
     private final HeroRepository heroes = mock(HeroRepository.class);
     private final EquipmentRepository equipment = mock(EquipmentRepository.class);
-    private final GetHeroDetailsUseCase useCase = new GetHeroDetailsUseCase(connectedPlayers, heroes, equipment);
+    private final GetHeroDetailsUseCase useCase = new GetHeroDetailsUseCase(
+            new ConnectedPlayerFinder(sessions, players), heroes, equipment);
 
     private final SessionToken sessionToken = SessionToken.of("valid-session-token");
     private final Player requester = PlayerFixture.aPlayer();
 
     @BeforeEach
     void setUp() {
-        reset(connectedPlayers, heroes, equipment);
-        when(connectedPlayers.find(sessionToken.getValue())).thenReturn(requester);
+        reset(sessions, players, heroes, equipment);
+        when(sessions.findEmailByToken(sessionToken)).thenReturn(Optional.of(requester.email()));
+        when(players.findByEmail(requester.email())).thenReturn(Optional.of(requester));
     }
 
     @Test
