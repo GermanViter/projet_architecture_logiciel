@@ -8,6 +8,7 @@ import com.rpg.domain.hero.exceptions.HeroOutOfCombatException;
 import com.rpg.domain.hero.exceptions.InvalidTargetException;
 import com.rpg.domain.hero.exceptions.TargetOutOfCombatException;
 import com.rpg.domain.hero.role.CharacterRole;
+import com.rpg.domain.hero.species.Species;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.Equipable;
@@ -31,6 +32,7 @@ public final class Hero {
     private final HeroId id;
     private final String ownerId;
     private final HeroName name;
+    private final Species species;
     private final List<Characteristic> characteristics;
     private final Inventory inventory;
     private final CharacterRole role;
@@ -41,13 +43,28 @@ public final class Hero {
     private Armor equippedArmor;
 
     public Hero(HeroName name, List<Characteristic> characteristics, CharacterRole role) {
-        this(HeroId.generate(), "", name, characteristics, role);
+        this(HeroId.generate(), "", name, Species.HUMAN, characteristics, role);
+    }
+
+    public Hero(HeroName name, Species species, List<Characteristic> characteristics, CharacterRole role) {
+        this(HeroId.generate(), "", name, species, characteristics, role);
     }
 
     public Hero(HeroId id, String ownerId, HeroName name, List<Characteristic> characteristics, CharacterRole role) {
+        this(id, ownerId, name, Species.HUMAN, characteristics, role);
+    }
+
+    public Hero(HeroId id, String ownerId, HeroName name, Species species,
+                List<Characteristic> characteristics, CharacterRole role) {
+        this(id, ownerId, name, species, characteristics, role, true);
+    }
+
+    private Hero(HeroId id, String ownerId, HeroName name, Species species,
+                 List<Characteristic> characteristics, CharacterRole role, boolean addInitialEquipment) {
         this.id = id;
         this.ownerId = ownerId != null ? ownerId : "";
         this.name = name;
+        this.species = species != null ? species : Species.HUMAN;
         this.characteristics = characteristics != null ? new ArrayList<>(characteristics) : new ArrayList<>();
         this.role = role;
         this.inventory = new Inventory();
@@ -56,11 +73,28 @@ public final class Hero {
         this.equippedWeapon = null;
         this.equippedArmor = null;
         this.currentHp = maxHp();
-        for (Item item : role.initialEquipment()) {
-            if (!inventory.isFull()) {
-                addItem(item);
+        if (addInitialEquipment && role != null) {
+            for (Item item : role.initialEquipment()) {
+                if (!inventory.isFull()) {
+                    addItem(item);
+                }
             }
         }
+    }
+
+    public Hero withOwnerId(String newOwnerId) {
+        Hero copy = new Hero(this.id, newOwnerId, this.name, this.species, this.characteristics, this.role, false);
+        copy.level = this.level;
+        copy.experience = this.experience;
+        for (Item item : this.getInventoryItems()) {
+            if (!copy.inventory.isFull()) {
+                copy.addItem(item);
+            }
+        }
+        copy.equippedWeapon = this.equippedWeapon;
+        copy.equippedArmor = this.equippedArmor;
+        copy.currentHp = Math.min(copy.maxHp(), this.currentHp);
+        return copy;
     }
 
     public void equip(Equipable item) {
@@ -169,8 +203,12 @@ public final class Hero {
         return name;
     }
 
+    public Species species() {
+        return species;
+    }
+
     public List<Characteristic> characteristics() {
-        return new ArrayList<Characteristic>();
+        return List.copyOf(characteristics);
     }
 
     public Optional<Characteristic> getCharacteristic(Characteristics type) {

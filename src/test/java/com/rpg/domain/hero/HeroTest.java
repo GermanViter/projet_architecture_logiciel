@@ -62,7 +62,6 @@ class HeroTest {
     private static final int ROLL_REACHING_STORY_ARMOR_CLASS = 9;
     private static final int SECOND_DAMAGE_ROLL = 2;
     private static final int CRITICAL_DAMAGE = 10;
-    private static final int HIT_POINTS_LEFT_AFTER_STORY_HIT = 4;
     private static final int FOUR_SIDED_DAMAGE_ROLL = 3;
     private static final int STRONG_FISTS_DAMAGE = 6;
     private static final int NIMBLE_DAGGER_ATTACK_TOTAL = 18;
@@ -582,7 +581,7 @@ class HeroTest {
         AttackResult result = attacker.attack(target, roller);
 
         assertThat(result.targetDefeated()).isFalse();
-        assertThat(target.currentHp()).isEqualTo(HIT_POINTS_LEFT_AFTER_STORY_HIT);
+        assertThat(target.currentHp()).isEqualTo(target.maxHp() - STORY_DAMAGE);
     }
 
     @Test
