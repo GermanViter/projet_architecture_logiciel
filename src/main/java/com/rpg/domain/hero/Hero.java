@@ -19,7 +19,6 @@ import com.rpg.domain.item.Potion;
 import com.rpg.domain.item.Usable;
 import com.rpg.domain.item.Weapon;
 import com.rpg.domain.item.exceptions.ItemNotOwnedException;
-import com.rpg.domain.item.exceptions.ItemNotUsableException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +26,15 @@ import java.util.Optional;
 
 public final class Hero {
     private static final int STARTING_LEVEL = 1;
+    private static final int MAX_LEVEL = 5;
     private static final int STARTING_EXPERIENCE = 0;
     private static final int NO_MODIFIER = 0;
     private static final int NO_HIT_POINTS = 0;
+    private static final int MIN_HP_GAIN_PER_LEVEL = 1;
+    private static final int LEVEL_2_XP = 300;
+    private static final int LEVEL_3_XP = 900;
+    private static final int LEVEL_4_XP = 2700;
+    private static final int LEVEL_5_XP = 6500;
 
     private final HeroId id;
     private final String ownerId;
@@ -40,6 +45,7 @@ public final class Hero {
     private final CharacterRole role;
     private int level;
     private int experience;
+    private int maxHp;
     private int currentHp;
     private Weapon equippedWeapon;
     private Armor equippedArmor;
@@ -74,7 +80,8 @@ public final class Hero {
         this.experience = STARTING_EXPERIENCE;
         this.equippedWeapon = null;
         this.equippedArmor = null;
-        this.currentHp = maxHp();
+        this.maxHp = initialMaxHp();
+        this.currentHp = this.maxHp;
         if (addInitialEquipment && role != null) {
             for (Item item : role.initialEquipment()) {
                 if (!inventory.isFull()) {
@@ -84,10 +91,19 @@ public final class Hero {
         }
     }
 
+    private int initialMaxHp() {
+        if (role == null) {
+            return MIN_HP_GAIN_PER_LEVEL;
+        }
+        int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
+        return Math.max(MIN_HP_GAIN_PER_LEVEL, role.baseHp() + constitutionModifier);
+    }
+
     public Hero withOwnerId(String newOwnerId) {
         Hero copy = new Hero(this.id, newOwnerId, this.name, this.species, this.characteristics, this.role, false);
         copy.level = this.level;
         copy.experience = this.experience;
+        copy.maxHp = this.maxHp;
         for (Item item : this.getInventoryItems()) {
             if (!copy.inventory.isFull()) {
                 copy.addItem(item);
@@ -95,8 +111,51 @@ public final class Hero {
         }
         copy.equippedWeapon = this.equippedWeapon;
         copy.equippedArmor = this.equippedArmor;
-        copy.currentHp = Math.min(copy.maxHp(), this.currentHp);
+        copy.currentHp = Math.min(copy.maxHp, this.currentHp);
         return copy;
+    }
+
+    public void gainExperience(int amount) {
+        if (amount <= 0) {
+            return;
+        }
+        this.experience += amount;
+        int targetLevel = targetLevelForExperience(this.experience);
+        while (this.level < targetLevel) {
+            levelUpOnce();
+        }
+    }
+
+    private void levelUpOnce() {
+        this.level++;
+        int hpGain = hpGainOnLevelUp();
+        this.maxHp += hpGain;
+        this.currentHp += hpGain;
+    }
+
+    private int hpGainOnLevelUp() {
+        if (role == null) {
+            return MIN_HP_GAIN_PER_LEVEL;
+        }
+        int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
+        int rawGain = (role.baseHp() / 2) + constitutionModifier;
+        return Math.max(MIN_HP_GAIN_PER_LEVEL, rawGain);
+    }
+
+    private static int targetLevelForExperience(int totalXp) {
+        if (totalXp >= LEVEL_5_XP) {
+            return MAX_LEVEL;
+        }
+        if (totalXp >= LEVEL_4_XP) {
+            return 4;
+        }
+        if (totalXp >= LEVEL_3_XP) {
+            return 3;
+        }
+        if (totalXp >= LEVEL_2_XP) {
+            return 2;
+        }
+        return STARTING_LEVEL;
     }
 
     public void equip(Equipable item) {
@@ -275,8 +334,7 @@ public final class Hero {
     }
 
     public int maxHp() {
-        int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
-        return Math.max(1, role.baseHp() + constitutionModifier);
+        return maxHp;
     }
 
     private int modifierOf(Characteristics type) {
