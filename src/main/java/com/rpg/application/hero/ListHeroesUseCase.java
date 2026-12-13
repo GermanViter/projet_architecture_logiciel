@@ -3,8 +3,8 @@ package com.rpg.application.hero;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.player.Player;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 
 public final class ListHeroesUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
@@ -20,7 +20,7 @@ public final class ListHeroesUseCase {
         return heroes.findByOwnerId(requester.pseudonym().getValue()).stream()
                 .map(hero -> HeroSummaryOutput.from(
                         hero,
-                        "HUMAN",
+                        hero.species().name(),
                         hero.role().getClass().getSimpleName().toUpperCase(Locale.ROOT)
                 ))
                 .toList();

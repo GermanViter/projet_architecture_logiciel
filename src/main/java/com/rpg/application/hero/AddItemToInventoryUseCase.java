@@ -37,24 +37,31 @@ public final class AddItemToInventoryUseCase {
 
     public HeroInventoryOutput execute(AddItemToInventoryCommand command) {
         Player player = connectedPlayers.find(command.token());
-
         HeroId heroId = HeroId.of(command.heroId());
-        Hero hero = heroes.findById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(heroId));
-
-        ensurePlayerOwnsHero(player.pseudonym(), heroId);
-
         EquipmentId equipmentId = EquipmentId.of(command.equipmentId());
+
         Equipment equip = equipment.findById(equipmentId)
-                .orElseThrow(() -> new EquipmentNotFoundException());
+                .orElseThrow(EquipmentNotFoundException::new);
 
-        hero.addItem(equip.item());
+        Hero updatedHero;
+        synchronized (heroes) {
+            Hero hero = heroes.findById(heroId)
+                    .orElseThrow(() -> new HeroNotFoundException(heroId));
 
-        return buildOutput(hero);
+            ensurePlayerOwnsHero(player.pseudonym(), hero);
+
+            hero.addItem(equip.item());
+            heroes.save(hero);
+            updatedHero = hero;
+        }
+
+        return buildOutput(updatedHero);
     }
 
-    private void ensurePlayerOwnsHero(Pseudonym player, HeroId heroId) {
-        if (!hasSelectedInALobby(player, heroId) && !playsInAGame(player, heroId)) {
+    private void ensurePlayerOwnsHero(Pseudonym player, Hero hero) {
+        boolean ownsDirectly = player.getValue().equals(hero.ownerId());
+        boolean inLobbyOrGame = hasSelectedInALobby(player, hero.id()) || playsInAGame(player, hero.id());
+        if (!ownsDirectly && !inLobbyOrGame) {
             throw new HeroNotOwnedByPlayerException();
         }
     }
@@ -71,7 +78,7 @@ public final class AddItemToInventoryUseCase {
 
     private HeroInventoryOutput buildOutput(Hero hero) {
         var items = hero.getInventoryItems().stream()
-                .map(item -> findMatchingEquipment(item))
+                .map(this::findMatchingEquipment)
                 .map(this::toOutput)
                 .toList();
 

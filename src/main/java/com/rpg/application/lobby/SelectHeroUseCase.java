@@ -29,10 +29,15 @@ public final class SelectHeroUseCase {
         ensureSelectsForThemselves(selector, command.playerId());
         Lobby lobby = lobbies.findById(LobbyId.of(command.lobbyId()))
                 .orElseThrow(LobbyNotFoundException::new);
-        Hero hero = findHero(new HeroName(command.heroName())).withOwnerId(selector.getValue());
 
-        lobby.selectHero(selector, hero);
-        heroes.save(hero);
+        Hero ownedHero;
+        synchronized (heroes) {
+            Hero current = findHero(new HeroName(command.heroName()));
+            ensureHeroNotOwnedByAnotherPlayer(current, selector.getValue());
+            ownedHero = current.withOwnerId(selector.getValue());
+            lobby.selectHero(selector, ownedHero);
+            heroes.save(ownedHero);
+        }
 
         return LobbyOutput.from(lobby);
     }
@@ -40,6 +45,13 @@ public final class SelectHeroUseCase {
     private Hero findHero(HeroName name) {
         return heroes.findByName(name)
                 .orElseThrow(() -> new HeroNotFoundException(name));
+    }
+
+    private static void ensureHeroNotOwnedByAnotherPlayer(Hero hero, String selectorValue) {
+        String currentOwner = hero.ownerId();
+        if (currentOwner != null && !currentOwner.isEmpty() && !currentOwner.equals(selectorValue)) {
+            throw new CannotSelectHeroForAnotherPlayerException();
+        }
     }
 
     private static void ensureSelectsForThemselves(Pseudonym selector, String playerId) {

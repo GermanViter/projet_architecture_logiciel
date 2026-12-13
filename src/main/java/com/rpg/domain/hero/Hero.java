@@ -52,6 +52,11 @@ public final class Hero {
 
     public Hero(HeroId id, String ownerId, HeroName name, Species species,
                 List<Characteristic> characteristics, CharacterRole role) {
+        this(id, ownerId, name, species, characteristics, role, true);
+    }
+
+    private Hero(HeroId id, String ownerId, HeroName name, Species species,
+                 List<Characteristic> characteristics, CharacterRole role, boolean addInitialEquipment) {
         this.id = id;
         this.ownerId = ownerId != null ? ownerId : "";
         this.name = name;
@@ -64,19 +69,21 @@ public final class Hero {
         this.equippedWeapon = null;
         this.equippedArmor = null;
         this.currentHp = maxHp();
-        for (Item item : role.initialEquipment()) {
-            if (!inventory.isFull()) {
-                addItem(item);
+        if (addInitialEquipment && role != null) {
+            for (Item item : role.initialEquipment()) {
+                if (!inventory.isFull()) {
+                    addItem(item);
+                }
             }
         }
     }
 
     public Hero withOwnerId(String newOwnerId) {
-        Hero copy = new Hero(this.id, newOwnerId, this.name, this.species, this.characteristics, this.role);
+        Hero copy = new Hero(this.id, newOwnerId, this.name, this.species, this.characteristics, this.role, false);
         copy.level = this.level;
         copy.experience = this.experience;
         for (Item item : this.getInventoryItems()) {
-            if (!copy.hasItem(item) && !copy.inventory.isFull()) {
+            if (!copy.inventory.isFull()) {
                 copy.addItem(item);
             }
         }

@@ -105,7 +105,9 @@ public record HeroDetailsOutput(
                     && "Épée longue".equalsIgnoreCase(catalogueItem.getName());
         }
         if (item instanceof Armor && catalogueItem instanceof Armor) {
-            return "Mesh Armor".equalsIgnoreCase(item.getName())
+            boolean matchesMesh = "Mesh Armor".equalsIgnoreCase(item.getName());
+            boolean matchesChainmailArmour = "Chainmail Armour".equalsIgnoreCase(item.getName());
+            return (matchesMesh || matchesChainmailArmour)
                     && "Armure de mailles".equalsIgnoreCase(catalogueItem.getName());
         }
         return false;
