@@ -10,7 +10,7 @@ import java.util.List;
 public final class HeroFactory {
 
     public Hero create(HeroName name, Species species, CharacterRole role, List<Characteristic> chosenCharacteristics) {
-        return new Hero(name, applySpeciesBonuses(species, chosenCharacteristics), role);
+        return new Hero(name, species, applySpeciesBonuses(species, chosenCharacteristics), role);
     }
 
     private ArrayList<Characteristic> applySpeciesBonuses(Species species, List<Characteristic> chosenCharacteristics) {

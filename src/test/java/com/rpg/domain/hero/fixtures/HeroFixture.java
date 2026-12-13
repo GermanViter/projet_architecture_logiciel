@@ -51,36 +51,15 @@ public final class HeroFixture {
     }
 
     public static Hero aHero() {
-        return new Hero(
-                HeroId.generate(),
-                VALID_VALUE,
-                new HeroName(OWNED_HERO_NAME_RAW),
-                Species.DWARF,
-                defaultStats(AVERAGE_SCORE, 12, 12),
-                new Warrior()
-        );
+        return heroWith(HeroId.generate().getValue(), VALID_VALUE, OWNED_HERO_NAME_RAW, AVERAGE_SCORE, 12);
     }
 
     public static Hero anotherHero() {
-        return new Hero(
-                HeroId.generate(),
-                OTHER_VALUE,
-                new HeroName(OTHER_HERO_NAME_RAW),
-                Species.DWARF,
-                defaultStats(AVERAGE_SCORE, 12, 12),
-                new Warrior()
-        );
+        return heroWith(HeroId.generate().getValue(), OTHER_VALUE, OTHER_HERO_NAME_RAW, AVERAGE_SCORE, 12);
     }
 
     public static Hero aHeroNamed(String name) {
-        return new Hero(
-                HeroId.generate(),
-                VALID_VALUE,
-                new HeroName(name),
-                Species.DWARF,
-                defaultStats(AVERAGE_SCORE, 12, 12),
-                new Warrior()
-        );
+        return heroWith(HeroId.generate().getValue(), VALID_VALUE, name, AVERAGE_SCORE, 12);
     }
 
     public static Hero anOwnedHero() {

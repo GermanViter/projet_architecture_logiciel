@@ -29,9 +29,10 @@ public final class SelectHeroUseCase {
         ensureSelectsForThemselves(selector, command.playerId());
         Lobby lobby = lobbies.findById(LobbyId.of(command.lobbyId()))
                 .orElseThrow(LobbyNotFoundException::new);
-        Hero hero = findHero(new HeroName(command.heroName()));
+        Hero hero = findHero(new HeroName(command.heroName())).withOwnerId(selector.getValue());
 
         lobby.selectHero(selector, hero);
+        heroes.save(hero);
 
         return LobbyOutput.from(lobby);
     }

@@ -16,6 +16,17 @@ public class HeroRegistry implements HeroRepository {
         heroes.add(hero);
     }
 
+    @Override
+    public void save(Hero hero) {
+        for (int i = 0; i < heroes.size(); i++) {
+            if (heroes.get(i).id().equals(hero.id())) {
+                heroes.set(i, hero);
+                return;
+            }
+        }
+        addHero(hero);
+    }
+
     private boolean nameAlreadyExists(HeroName name) {
         return findByName(name).isPresent();
     }

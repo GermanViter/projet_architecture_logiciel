@@ -42,6 +42,10 @@ public final class Hero {
         this(HeroId.generate(), "", name, Species.HUMAN, characteristics, role);
     }
 
+    public Hero(HeroName name, Species species, List<Characteristic> characteristics, CharacterRole role) {
+        this(HeroId.generate(), "", name, species, characteristics, role);
+    }
+
     public Hero(HeroId id, String ownerId, HeroName name, List<Characteristic> characteristics, CharacterRole role) {
         this(id, ownerId, name, Species.HUMAN, characteristics, role);
     }
@@ -65,6 +69,21 @@ public final class Hero {
                 addItem(item);
             }
         }
+    }
+
+    public Hero withOwnerId(String newOwnerId) {
+        Hero copy = new Hero(this.id, newOwnerId, this.name, this.species, this.characteristics, this.role);
+        copy.level = this.level;
+        copy.experience = this.experience;
+        for (Item item : this.getInventoryItems()) {
+            if (!copy.hasItem(item) && !copy.inventory.isFull()) {
+                copy.addItem(item);
+            }
+        }
+        copy.equippedWeapon = this.equippedWeapon;
+        copy.equippedArmor = this.equippedArmor;
+        copy.currentHp = Math.min(copy.maxHp(), this.currentHp);
+        return copy;
     }
 
     public void equip(Equipable item) {

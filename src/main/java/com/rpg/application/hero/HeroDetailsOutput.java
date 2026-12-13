@@ -90,25 +90,28 @@ public record HeroDetailsOutput(
     }
 
     private static EquipmentRefOutput toRef(Item item, List<Equipment> catalogue) {
-        String id = catalogue.stream()
-                .filter(eq -> eq.item().equals(item))
-                .map(eq -> eq.id().value())
+        Equipment matched = catalogue.stream()
+                .filter(eq -> eq.item().equals(item) || isEnglishStarterMatch(item, eq.item()))
                 .findFirst()
-                .orElseGet(() -> fallbackId(item));
+                .orElse(null);
 
-        String name = catalogue.stream()
-                .filter(eq -> eq.item().equals(item))
-                .map(eq -> eq.item().getName())
-                .findFirst()
-                .orElseGet(item::getName);
+        String id = matched != null ? matched.id().value() : fallbackId(item);
+        return new EquipmentRefOutput(id, item.getName());
+    }
 
-        return new EquipmentRefOutput(id, name);
+    private static boolean isEnglishStarterMatch(Item item, Item catalogueItem) {
+        if (item instanceof Weapon && catalogueItem instanceof Weapon) {
+            return "Long Sword".equalsIgnoreCase(item.getName())
+                    && "Épée longue".equalsIgnoreCase(catalogueItem.getName());
+        }
+        if (item instanceof Armor && catalogueItem instanceof Armor) {
+            return "Mesh Armor".equalsIgnoreCase(item.getName())
+                    && "Armure de mailles".equalsIgnoreCase(catalogueItem.getName());
+        }
+        return false;
     }
 
     private static String fallbackId(Item item) {
-        if (item instanceof Weapon || item instanceof Armor) {
-            return item.getName().toLowerCase(Locale.ROOT).replace(' ', '-');
-        }
         return item.getName().toLowerCase(Locale.ROOT).replace(' ', '-');
     }
 }
