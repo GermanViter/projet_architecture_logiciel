@@ -137,17 +137,18 @@ public final class Hero {
         return Optional.ofNullable(equippedArmor);
     }
 
-    public void use(Usable item, DiceRoller roller) {
+    public int use(Usable item, DiceRoller roller) {
         if (!hasItem(item)) {
             throw new ItemNotOwnedException(item);
         }
 
         if (item instanceof Potion potion) {
             int healedAmount = potion.getHealing().roll(roller);
-            heal(healedAmount);
+            int actuallyHealed = heal(healedAmount);
             removeItem(item);
+            return actuallyHealed;
         } else {
-            item.use();
+            throw new ItemNotUsableException();
         }
     }
 
@@ -155,8 +156,12 @@ public final class Hero {
         this.currentHp = Math.max(NO_HIT_POINTS, this.currentHp - amount);
     }
 
-    public void heal(int amount) {
-        this.currentHp = Math.min(maxHp(), this.currentHp + amount);
+    public int heal(int amount) {
+        int maxHp = maxHp();
+        int newHp = Math.min(maxHp, this.currentHp + amount);
+        int actuallyHealed = newHp - this.currentHp;
+        this.currentHp = newHp;
+        return actuallyHealed;
     }
 
     public int currentHp() {
@@ -233,7 +238,7 @@ public final class Hero {
         inventory.addItem(item);
     }
 
-    private void removeItem(Item item) {
+    public void removeItem(Item item) {
         inventory.removeItem(item);
     }
 
