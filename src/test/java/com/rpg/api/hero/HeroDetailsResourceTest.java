@@ -146,4 +146,4 @@ class HeroDetailsResourceTest extends JerseyTest {
         );
         return new Hero(HeroId.of(id), ownerId, new HeroName(name), Species.DWARF, stats, new Warrior());
     }
-
+}
