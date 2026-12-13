@@ -27,14 +27,19 @@ import java.util.Optional;
 public final class Hero {
     private static final int STARTING_LEVEL = 1;
     private static final int MAX_LEVEL = 5;
+    private static final int LEVEL_TWO = 2;
+    private static final int LEVEL_THREE = 3;
+    private static final int LEVEL_FOUR = 4;
     private static final int STARTING_EXPERIENCE = 0;
+    private static final int NO_EXPERIENCE_GAIN = 0;
     private static final int NO_MODIFIER = 0;
     private static final int NO_HIT_POINTS = 0;
     private static final int MIN_HP_GAIN_PER_LEVEL = 1;
-    private static final int LEVEL_2_XP = 300;
-    private static final int LEVEL_3_XP = 900;
-    private static final int LEVEL_4_XP = 2700;
-    private static final int LEVEL_5_XP = 6500;
+    private static final int BASE_HP_LEVEL_UP_DIVISOR = 2;
+    private static final int LEVEL_TWO_XP_THRESHOLD = 300;
+    private static final int LEVEL_THREE_XP_THRESHOLD = 900;
+    private static final int LEVEL_FOUR_XP_THRESHOLD = 2700;
+    private static final int LEVEL_FIVE_XP_THRESHOLD = 6500;
 
     private final HeroId id;
     private final String ownerId;
@@ -116,7 +121,7 @@ public final class Hero {
     }
 
     public void gainExperience(int amount) {
-        if (amount <= 0) {
+        if (amount <= NO_EXPERIENCE_GAIN) {
             return;
         }
         this.experience += amount;
@@ -138,22 +143,22 @@ public final class Hero {
             return MIN_HP_GAIN_PER_LEVEL;
         }
         int constitutionModifier = modifierOf(Characteristics.CONSTITUTION);
-        int rawGain = (role.baseHp() / 2) + constitutionModifier;
+        int rawGain = (role.baseHp() / BASE_HP_LEVEL_UP_DIVISOR) + constitutionModifier;
         return Math.max(MIN_HP_GAIN_PER_LEVEL, rawGain);
     }
 
     private static int targetLevelForExperience(int totalXp) {
-        if (totalXp >= LEVEL_5_XP) {
+        if (totalXp >= LEVEL_FIVE_XP_THRESHOLD) {
             return MAX_LEVEL;
         }
-        if (totalXp >= LEVEL_4_XP) {
-            return 4;
+        if (totalXp >= LEVEL_FOUR_XP_THRESHOLD) {
+            return LEVEL_FOUR;
         }
-        if (totalXp >= LEVEL_3_XP) {
-            return 3;
+        if (totalXp >= LEVEL_THREE_XP_THRESHOLD) {
+            return LEVEL_THREE;
         }
-        if (totalXp >= LEVEL_2_XP) {
-            return 2;
+        if (totalXp >= LEVEL_TWO_XP_THRESHOLD) {
+            return LEVEL_TWO;
         }
         return STARTING_LEVEL;
     }
@@ -221,7 +226,7 @@ public final class Hero {
         int missingHp = maxHp() - currentHp;
         int actualHealed = Math.min(rolledHeal, missingHp);
 
-        if (actualHealed > 0) {
+        if (actualHealed > NO_HIT_POINTS) {
             heal(actualHealed);
         }
         removeItem(potion);

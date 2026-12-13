@@ -8,26 +8,49 @@ import com.rpg.domain.hero.exceptions.ClassRestrictionException;
 import com.rpg.domain.hero.exceptions.HeroOutOfCombatException;
 import com.rpg.domain.hero.exceptions.InvalidTargetException;
 import com.rpg.domain.hero.exceptions.TargetOutOfCombatException;
-import com.rpg.domain.hero.role.CharacterRole;
-import com.rpg.domain.hero.role.Mage;
-import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.item.Armor;
-import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.HealingPotion;
-import com.rpg.domain.item.ItemName;
 import com.rpg.domain.item.Potion;
 import com.rpg.domain.item.Weapon;
-import com.rpg.domain.item.WeaponCategory;
 import com.rpg.domain.item.exceptions.ItemNotOwnedException;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.dice.fixtures.StubDiceRoller.D20;
 import static com.rpg.domain.dice.fixtures.StubDiceRoller.D4;
 import static com.rpg.domain.dice.fixtures.StubDiceRoller.D8;
 import static com.rpg.domain.dice.fixtures.StubDiceRoller.rolling;
+import static com.rpg.domain.hero.fixtures.HeroFixture.AVERAGE_SCORE;
+import static com.rpg.domain.hero.fixtures.HeroFixture.EVEN_SCORE_AT_BOUNDARY;
+import static com.rpg.domain.hero.fixtures.HeroFixture.EXPECTED_TOTAL_XP_AFTER_CAP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.EXTRA_XP_AT_MAX_LEVEL;
+import static com.rpg.domain.hero.fixtures.HeroFixture.HIGH_STRENGTH;
+import static com.rpg.domain.hero.fixtures.HeroFixture.JUST_BELOW_LEVEL_FIVE_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.JUST_BELOW_LEVEL_FOUR_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.JUST_BELOW_LEVEL_THREE_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.JUST_BELOW_LEVEL_TWO_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_FIVE;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_FIVE_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_FOUR;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_FOUR_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_ONE;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_THREE;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_THREE_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_TWO;
+import static com.rpg.domain.hero.fixtures.HeroFixture.LEVEL_TWO_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.NEGATIVE_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.ZERO_XP;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterity;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithDexterityWearing;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithStrength;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aHeroWithStrengthAndDexterity;
+import static com.rpg.domain.hero.fixtures.HeroFixture.aMage;
+import static com.rpg.domain.hero.fixtures.HeroFixture.anotherHero;
+import static com.rpg.domain.item.fixtures.ArmorFixture.aChainMail;
+import static com.rpg.domain.item.fixtures.ArmorFixture.aLeatherArmor;
+import static com.rpg.domain.item.fixtures.WeaponFixture.aDagger;
+import static com.rpg.domain.item.fixtures.WeaponFixture.aLongsword;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class HeroTest {
@@ -40,39 +63,17 @@ class HeroTest {
     private static final int LOW_ROLL = 2;
     private static final int LAST_HIT_POINT = 1;
     private static final int DAMAGE_TAKEN = 3;
-    private static final int HEAL_ROLL = 6;
     private static final int SMALL_HEAL_ROLL = 3;
     private static final int INITIAL_INVENTORY_COUNT = 2;
     private static final int ONE_ITEM_ADDED = 1;
     private static final int ZERO_ITEMS = 0;
-
-    private Hero aHeroWithStats(String name, CharacterRole role, int str, int dex, int con) {
-        return new Hero(
-                new HeroName(name),
-                List.of(
-                        new Characteristic(Characteristics.STRENGTH, str),
-                        new Characteristic(Characteristics.DEXTERITY, dex),
-                        new Characteristic(Characteristics.CONSTITUTION, con)
-                ),
-                role
-        );
-    }
-
-    private Weapon aSword() {
-        return new Weapon(new ItemName("Long Sword"), WeaponCategory.SWORD);
-    }
-
-    private Weapon aDagger() {
-        return new Weapon(new ItemName("Dagger"), WeaponCategory.DAGGER);
-    }
-
-    private Armor aChainmail() {
-        return new Armor(new ItemName("Chainmail"), ArmorCategory.CHAINMAIL);
-    }
-
-    private Armor aLeatherArmor() {
-        return new Armor(new ItemName("Leather Armor"), ArmorCategory.LEATHER);
-    }
+    private static final int DEXTERITY_BONUS = 3;
+    private static final int STRENGTH_BONUS = 3;
+    private static final int CHAINMAIL_AC = 16;
+    private static final int LEATHER_AC = 11;
+    private static final int MIN_LEVEL_UP_HP_GAIN = 1;
+    private static final int HP_GAIN_DIVISOR = 2;
+    private static final int KILL_XP = Attack.KILL_EXPERIENCE_REWARD;
 
     private Potion aPotion() {
         return new Potion(new Dice(1, 4, 0), "Minor Potion");
@@ -84,7 +85,7 @@ class HeroTest {
 
     @Test
     void create_withoutExplicitEquipment_hasInitialEquipmentFromRole() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero hero = aHero();
 
         assertThat(hero.getInventorySize()).isEqualTo(INITIAL_INVENTORY_COUNT);
         assertThat(hero.equippedWeapon()).isEmpty();
@@ -93,8 +94,8 @@ class HeroTest {
 
     @Test
     void addItem_whenHeroHasSpace_addsItemToInventory() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Weapon sword = aSword();
+        Hero hero = aHero();
+        Weapon sword = aLongsword();
 
         hero.addItem(sword);
 
@@ -104,8 +105,8 @@ class HeroTest {
 
     @Test
     void equip_ownedCompatibleWeapon_equipsWeapon() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Weapon sword = aSword();
+        Hero hero = aHero();
+        Weapon sword = aLongsword();
         hero.addItem(sword);
 
         hero.equip(sword);
@@ -115,8 +116,8 @@ class HeroTest {
 
     @Test
     void equip_unownedWeapon_throwsItemNotOwnedException() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Weapon unownedSword = aSword();
+        Hero hero = aHero();
+        Weapon unownedSword = aLongsword();
 
         assertThrows(ItemNotOwnedException.class, () -> hero.equip(unownedSword));
         assertThat(hero.equippedWeapon()).isEmpty();
@@ -124,8 +125,8 @@ class HeroTest {
 
     @Test
     void equip_weaponRestrictedByClass_throwsClassRestrictionException() {
-        Hero mage = aHeroWithStats("Merlin", new Mage(), 10, 10, 10);
-        Weapon sword = aSword();
+        Hero mage = aMage();
+        Weapon sword = aLongsword();
         mage.addItem(sword);
 
         assertThrows(ClassRestrictionException.class, () -> mage.equip(sword));
@@ -134,8 +135,8 @@ class HeroTest {
 
     @Test
     void equip_ownedCompatibleArmor_equipsArmor() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Armor chainmail = aChainmail();
+        Hero hero = aHero();
+        Armor chainmail = aChainMail();
         hero.addItem(chainmail);
 
         hero.equip(chainmail);
@@ -145,8 +146,8 @@ class HeroTest {
 
     @Test
     void equip_unownedArmor_throwsItemNotOwnedException() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Armor unownedArmor = aChainmail();
+        Hero hero = aHero();
+        Armor unownedArmor = aChainMail();
 
         assertThrows(ItemNotOwnedException.class, () -> hero.equip(unownedArmor));
         assertThat(hero.equippedArmor()).isEmpty();
@@ -154,8 +155,8 @@ class HeroTest {
 
     @Test
     void equip_armorRestrictedByClass_throwsClassRestrictionException() {
-        Hero mage = aHeroWithStats("Merlin", new Mage(), 10, 10, 10);
-        Armor chainmail = aChainmail();
+        Hero mage = aMage();
+        Armor chainmail = aChainMail();
         mage.addItem(chainmail);
 
         assertThrows(ClassRestrictionException.class, () -> mage.equip(chainmail));
@@ -164,8 +165,8 @@ class HeroTest {
 
     @Test
     void unequipWeapon_whenWeaponEquipped_removesEquippedWeapon() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Weapon sword = aSword();
+        Hero hero = aHero();
+        Weapon sword = aLongsword();
         hero.addItem(sword);
         hero.equip(sword);
 
@@ -176,8 +177,8 @@ class HeroTest {
 
     @Test
     void unequipArmor_whenArmorEquipped_removesEquippedArmor() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Armor armor = aChainmail();
+        Hero hero = aHero();
+        Armor armor = aChainMail();
         hero.addItem(armor);
         hero.equip(armor);
 
@@ -188,7 +189,7 @@ class HeroTest {
 
     @Test
     void use_ownedPotion_healsHeroAndConsumesPotion() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero hero = aHero();
         hero.takeDamage(FULL_DAMAGE_ROLL);
         int hpBeforePotion = hero.currentHp();
         Potion potion = aPotion();
@@ -203,7 +204,7 @@ class HeroTest {
 
     @Test
     void use_unownedPotion_throwsItemNotOwnedException() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero hero = aHero();
         Potion unownedPotion = aPotion();
 
         assertThrows(ItemNotOwnedException.class, () -> hero.use(unownedPotion, rolling(D4, SMALL_HEAL_ROLL)));
@@ -211,7 +212,7 @@ class HeroTest {
 
     @Test
     void use_healingPotionWhenDamaged_healsUpToMaxHpAndConsumesPotion() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero hero = aHero();
         hero.takeDamage(FULL_DAMAGE_ROLL);
         int hpBeforePotion = hero.currentHp();
         HealingPotion potion = aHealingPotion();
@@ -226,7 +227,7 @@ class HeroTest {
 
     @Test
     void use_healingPotionWhenAtFullHp_healsZeroAndConsumesPotion() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero hero = aHero();
         HealingPotion potion = aHealingPotion();
         hero.addItem(potion);
 
@@ -239,63 +240,55 @@ class HeroTest {
 
     @Test
     void armorClass_withoutArmor_equalsTenPlusDexterityModifier() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 16, 10);
+        Hero hero = aHeroWithDexterity(EVEN_SCORE_AT_BOUNDARY);
 
-        assertThat(hero.armorClass()).isEqualTo(10 + 3);
+        assertThat(hero.armorClass()).isEqualTo(AVERAGE_SCORE + DEXTERITY_BONUS);
     }
 
     @Test
     void armorClass_withChainmail_ignoresDexterityModifier() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 16, 10);
-        Armor chainmail = aChainmail();
-        hero.addItem(chainmail);
-        hero.equip(chainmail);
+        Hero hero = aHeroWithDexterityWearing(EVEN_SCORE_AT_BOUNDARY, aChainMail());
 
-        assertThat(hero.armorClass()).isEqualTo(16);
+        assertThat(hero.armorClass()).isEqualTo(CHAINMAIL_AC);
     }
 
     @Test
     void armorClass_withLeatherArmor_addsDexterityModifier() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 16, 10);
-        Armor leather = aLeatherArmor();
-        hero.addItem(leather);
-        hero.equip(leather);
+        Hero hero = aHeroWithDexterityWearing(EVEN_SCORE_AT_BOUNDARY, aLeatherArmor());
 
-        assertThat(hero.armorClass()).isEqualTo(11 + 3);
+        assertThat(hero.armorClass()).isEqualTo(LEATHER_AC + DEXTERITY_BONUS);
     }
 
     @Test
     void maxHp_equalsBaseHpPlusConstitutionModifier() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 16);
+        Hero hero = aHero();
 
-        assertThat(hero.maxHp()).isEqualTo(hero.role().baseHp() + 3);
+        assertThat(hero.maxHp()).isEqualTo(hero.role().baseHp()
+                + hero.getCharacteristic(Characteristics.CONSTITUTION).map(Characteristic::modifier).orElse(ZERO_ITEMS));
     }
 
     @Test
     void attack_hittingTarget_dealsWeaponDamagePlusStrengthModifier() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Weapon sword = aSword();
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Weapon sword = aLongsword();
         attacker.addItem(sword);
         attacker.equip(sword);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         int initialHp = target.currentHp();
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
 
         AttackResult result = attacker.attack(target, roller);
 
         assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
-        assertThat(result.damage()).isEqualTo(STORY_DAMAGE_ROLL + 3);
-        assertThat(target.currentHp()).isEqualTo(initialHp - (STORY_DAMAGE_ROLL + 3));
+        assertThat(result.damage()).isEqualTo(STORY_DAMAGE_ROLL + STRENGTH_BONUS);
+        assertThat(target.currentHp()).isEqualTo(initialHp - (STORY_DAMAGE_ROLL + STRENGTH_BONUS));
         assertThat(result.targetDefeated()).isFalse();
     }
 
     @Test
     void attack_missingTarget_dealsZeroDamage() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
-        Hero target = aHeroWithStats("Knight", new Warrior(), 10, 16, 10);
-        Armor chainmail = aChainmail();
-        target.addItem(chainmail);
-        target.equip(chainmail);
+        Hero attacker = aHero();
+        Hero target = aHeroWithDexterityWearing(EVEN_SCORE_AT_BOUNDARY, aChainMail());
         int initialHp = target.currentHp();
 
         AttackResult result = attacker.attack(target, rolling(D20, LOW_ROLL));
@@ -307,28 +300,28 @@ class HeroTest {
 
     @Test
     void attack_criticalHit_rollsWeaponDamageTwicePlusModifier() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Weapon sword = aSword();
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Weapon sword = aLongsword();
         attacker.addItem(sword);
         attacker.equip(sword);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         int initialHp = target.currentHp();
         DiceRoller roller = rolling(D20, CRITICAL_HIT_ROLL).andRolling(D8, FOUR_SIDED_DAMAGE_ROLL, FOUR_SIDED_DAMAGE_ROLL);
 
         AttackResult result = attacker.attack(target, roller);
 
         assertThat(result.outcome()).isEqualTo(AttackOutcome.CRITICAL_HIT);
-        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + FOUR_SIDED_DAMAGE_ROLL + 3);
-        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + FOUR_SIDED_DAMAGE_ROLL + 3));
+        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + FOUR_SIDED_DAMAGE_ROLL + STRENGTH_BONUS);
+        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + FOUR_SIDED_DAMAGE_ROLL + STRENGTH_BONUS));
     }
 
     @Test
     void attack_criticalMiss_alwaysMissesEvenWithHighModifier() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Weapon sword = aSword();
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Weapon sword = aLongsword();
         attacker.addItem(sword);
         attacker.equip(sword);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
 
         AttackResult result = attacker.attack(target, rolling(D20, CRITICAL_MISS_ROLL));
 
@@ -338,42 +331,42 @@ class HeroTest {
 
     @Test
     void attack_withoutEquippedWeapon_usesFists() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Hero target = anotherHero();
         int initialHp = target.currentHp();
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
 
         AttackResult result = attacker.attack(target, roller);
 
         assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
-        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + 3);
-        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + 3));
+        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + STRENGTH_BONUS);
+        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + STRENGTH_BONUS));
     }
 
     @Test
     void attack_withDagger_usesDexterityModifier() {
-        Hero attacker = aHeroWithStats("Rogue", new Warrior(), 10, 16, 10);
+        Hero attacker = aHeroWithStrengthAndDexterity(AVERAGE_SCORE, EVEN_SCORE_AT_BOUNDARY);
         Weapon dagger = aDagger();
         attacker.addItem(dagger);
         attacker.equip(dagger);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         int initialHp = target.currentHp();
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
 
         AttackResult result = attacker.attack(target, roller);
 
         assertThat(result.outcome()).isEqualTo(AttackOutcome.HIT);
-        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + 3);
-        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + 3));
+        assertThat(result.damage()).isEqualTo(FOUR_SIDED_DAMAGE_ROLL + DEXTERITY_BONUS);
+        assertThat(target.currentHp()).isEqualTo(initialHp - (FOUR_SIDED_DAMAGE_ROLL + DEXTERITY_BONUS));
     }
 
     @Test
     void attack_whenDamageExceedsRemainingHp_floorsTargetHpAtZeroAndMarksDefeated() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Weapon sword = aSword();
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Weapon sword = aLongsword();
         attacker.addItem(sword);
         attacker.equip(sword);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         target.takeDamage(target.maxHp() - LAST_HIT_POINT);
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
 
@@ -386,9 +379,9 @@ class HeroTest {
 
     @Test
     void attack_whenAttackerIsDefeated_throwsHeroOutOfCombatException() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+        Hero attacker = aHero();
         attacker.takeDamage(attacker.maxHp());
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
 
         assertThrows(HeroOutOfCombatException.class,
                 () -> attacker.attack(target, rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL)));
@@ -396,8 +389,8 @@ class HeroTest {
 
     @Test
     void attack_whenTargetIsDefeated_throwsTargetOutOfCombatException() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Hero target = anotherHero();
         target.takeDamage(target.maxHp());
 
         assertThrows(TargetOutOfCombatException.class,
@@ -406,7 +399,7 @@ class HeroTest {
 
     @Test
     void attack_targetingSelf_throwsInvalidTargetException() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
+        Hero hero = aHeroWithStrength(HIGH_STRENGTH);
 
         assertThrows(InvalidTargetException.class,
                 () -> hero.attack(hero, rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL)));
@@ -414,60 +407,101 @@ class HeroTest {
 
     @Test
     void attack_defeatingTarget_awards300XpAndLevelsUpHeroWithUpdatedHp() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
+        // Given
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
         attacker.takeDamage(DAMAGE_TAKEN);
         int hpBeforeLevelUp = attacker.currentHp();
         int maxHpBeforeLevelUp = attacker.maxHp();
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         target.takeDamage(target.maxHp() - LAST_HIT_POINT);
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D4, FOUR_SIDED_DAMAGE_ROLL);
 
+        // When
         AttackResult result = attacker.attack(target, roller);
 
-        int expectedHpGain = Math.max(1, (attacker.role().baseHp() / 2)
+        // Then
+        int expectedHpGain = Math.max(MIN_LEVEL_UP_HP_GAIN, (attacker.role().baseHp() / HP_GAIN_DIVISOR)
                 + attacker.getCharacteristic(Characteristics.CONSTITUTION)
-                .map(Characteristic::modifier).orElse(0));
-        assertThat(result.experienceGained()).isEqualTo(300);
-        assertThat(attacker.experience()).isEqualTo(300);
-        assertThat(attacker.level()).isEqualTo(2);
+                .map(Characteristic::modifier).orElse(ZERO_XP));
+        assertThat(result.experienceGained()).isEqualTo(KILL_XP);
+        assertThat(attacker.experience()).isEqualTo(KILL_XP);
+        assertThat(attacker.level()).isEqualTo(LEVEL_TWO);
         assertThat(attacker.maxHp()).isEqualTo(maxHpBeforeLevelUp + expectedHpGain);
         assertThat(attacker.currentHp()).isEqualTo(hpBeforeLevelUp + expectedHpGain);
     }
 
     @Test
     void attack_notDefeatingTarget_awardsZeroXpAndKeepsLevel() {
-        Hero attacker = aHeroWithStats("Arthur", new Warrior(), 16, 10, 10);
-        Weapon sword = aSword();
+        // Given
+        Hero attacker = aHeroWithStrength(HIGH_STRENGTH);
+        Weapon sword = aLongsword();
         attacker.addItem(sword);
         attacker.equip(sword);
-        Hero target = aHeroWithStats("Goblin", new Warrior(), 10, 10, 10);
+        Hero target = anotherHero();
         DiceRoller roller = rolling(D20, STORY_NATURAL_ROLL).andRolling(D8, STORY_DAMAGE_ROLL);
 
+        // When
         AttackResult result = attacker.attack(target, roller);
 
-        assertThat(result.experienceGained()).isEqualTo(0);
-        assertThat(attacker.experience()).isEqualTo(0);
-        assertThat(attacker.level()).isEqualTo(1);
+        // Then
+        assertThat(result.experienceGained()).isEqualTo(ZERO_XP);
+        assertThat(attacker.experience()).isEqualTo(ZERO_XP);
+        assertThat(attacker.level()).isEqualTo(LEVEL_ONE);
     }
 
     @Test
-    void gainExperience_thresholdsUpToLevel5AndBeyond_capsLevelAt5WhileAccumulatingXp() {
-        Hero hero = aHeroWithStats("Arthur", new Warrior(), 10, 10, 10);
+    void gainExperience_zeroOrNegativeAmount_doesNotChangeExperienceOrLevel() {
+        // Given
+        Hero hero = aHero();
 
-        hero.gainExperience(300);
-        assertThat(hero.level()).isEqualTo(2);
+        // When
+        hero.gainExperience(ZERO_XP);
+        hero.gainExperience(NEGATIVE_XP);
 
-        hero.gainExperience(600);
-        assertThat(hero.level()).isEqualTo(3);
+        // Then
+        assertThat(hero.experience()).isEqualTo(ZERO_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_ONE);
+    }
 
-        hero.gainExperience(1800);
-        assertThat(hero.level()).isEqualTo(4);
+    @Test
+    void gainExperience_justBelowEachThreshold_staysAtPreviousLevel() {
+        // Given
+        Hero hero = aHero();
 
-        hero.gainExperience(3800);
-        assertThat(hero.level()).isEqualTo(5);
+        // When & Then
+        hero.gainExperience(JUST_BELOW_LEVEL_TWO_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_ONE);
 
-        hero.gainExperience(1200);
-        assertThat(hero.level()).isEqualTo(5);
-        assertThat(hero.experience()).isEqualTo(7700);
+        hero.gainExperience(JUST_BELOW_LEVEL_THREE_XP - JUST_BELOW_LEVEL_TWO_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_TWO);
+
+        hero.gainExperience(JUST_BELOW_LEVEL_FOUR_XP - JUST_BELOW_LEVEL_THREE_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_THREE);
+
+        hero.gainExperience(JUST_BELOW_LEVEL_FIVE_XP - JUST_BELOW_LEVEL_FOUR_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_FOUR);
+    }
+
+    @Test
+    void gainExperience_atEachThresholdUpToFiveAndBeyond_levelsUpAndCapsAtFive() {
+        // Given
+        Hero hero = aHero();
+
+        // When & Then
+        hero.gainExperience(LEVEL_TWO_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_TWO);
+
+        hero.gainExperience(LEVEL_THREE_XP - LEVEL_TWO_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_THREE);
+
+        hero.gainExperience(LEVEL_FOUR_XP - LEVEL_THREE_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_FOUR);
+
+        hero.gainExperience(LEVEL_FIVE_XP - LEVEL_FOUR_XP);
+        assertThat(hero.level()).isEqualTo(LEVEL_FIVE);
+
+        hero.gainExperience(EXTRA_XP_AT_MAX_LEVEL);
+        assertThat(hero.level()).isEqualTo(LEVEL_FIVE);
+        assertThat(hero.experience()).isEqualTo(EXPECTED_TOTAL_XP_AFTER_CAP);
     }
 }
