@@ -2,6 +2,7 @@ package com.rpg.api.hero;
 
 import com.rpg.api.equipment.EquipmentNotFoundExceptionMapper;
 import com.rpg.application.hero.AddItemToInventoryUseCase;
+import com.rpg.application.hero.GetHeroDetailsUseCase;
 import com.rpg.application.hero.ListHeroesUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.game.GameRepository;
@@ -35,6 +36,7 @@ public final class HeroInstaller {
     public void install(ResourceConfig config) {
         ConnectedPlayerFinder connectedPlayers = new ConnectedPlayerFinder(sessions, players);
         ListHeroesUseCase listHeroes = new ListHeroesUseCase(connectedPlayers, heroes);
+        GetHeroDetailsUseCase getHeroDetails = new GetHeroDetailsUseCase(connectedPlayers, heroes, equipment);
         AddItemToInventoryUseCase addItemToInventory = new AddItemToInventoryUseCase(
                 connectedPlayers, heroes, equipment, lobbies, games);
 
@@ -42,6 +44,7 @@ public final class HeroInstaller {
             @Override
             protected void configure() {
                 bind(listHeroes).to(ListHeroesUseCase.class);
+                bind(getHeroDetails).to(GetHeroDetailsUseCase.class);
                 bind(addItemToInventory).to(AddItemToInventoryUseCase.class);
             }
         });
