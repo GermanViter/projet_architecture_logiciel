@@ -7,7 +7,7 @@ import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
-import com.rpg.domain.hero.HeroRegistry;
+import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.Warrior;
@@ -50,11 +50,10 @@ class HeroDetailsResourceTest extends JerseyTest {
     private static final SessionRepository SESSIONS = mock(SessionRepository.class);
     private static final LobbyRepository LOBBIES = new LobbyRegistry();
     private static final GameRepository GAMES = new GameRegistry();
-    private static HeroRegistry HEROES;
+    private static final HeroRepository HEROES = mock(HeroRepository.class);
 
     @Override
     protected Application configure() {
-        HEROES = new HeroRegistry();
         ResourceConfig config = new ResourceConfig();
         new HeroInstaller(HEROES, StarterEquipmentCatalogue.create(), PLAYERS, SESSIONS, LOBBIES, GAMES)
                 .install(config);
@@ -67,8 +66,7 @@ class HeroDetailsResourceTest extends JerseyTest {
 
     @BeforeEach
     void setUpData() {
-        reset(PLAYERS, SESSIONS);
-        HEROES = new HeroRegistry();
+        reset(PLAYERS, SESSIONS, HEROES);
         Email email = anEmail();
         when(SESSIONS.findEmailByToken(SessionToken.of(VALID_TOKEN))).thenReturn(Optional.of(email));
         when(PLAYERS.findByEmail(email)).thenReturn(Optional.of(aPlayer()));
@@ -76,8 +74,9 @@ class HeroDetailsResourceTest extends JerseyTest {
 
     @Test
     void getHeroDetails_ownedHero_returns200WithHeroSheet() {
+        HeroId id = HeroId.of("h-thorin");
         Hero hero = createHero("h-thorin", VALID_VALUE, "Thorin");
-        HEROES.addHero(hero);
+        when(HEROES.findById(id)).thenReturn(Optional.of(hero));
 
         try (Response response = target("heroes/h-thorin").request()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
@@ -102,7 +101,8 @@ class HeroDetailsResourceTest extends JerseyTest {
 
     @Test
     void getHeroDetails_otherPlayersHero_returns403() {
-        HEROES.addHero(createHero("h-other", OTHER_VALUE, "Elowen"));
+        HeroId id = HeroId.of("h-other");
+        when(HEROES.findById(id)).thenReturn(Optional.of(createHero("h-other", OTHER_VALUE, "Elowen")));
 
         try (Response response = target("heroes/h-other").request()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
@@ -115,6 +115,8 @@ class HeroDetailsResourceTest extends JerseyTest {
 
     @Test
     void getHeroDetails_unknownHero_returns404() {
+        when(HEROES.findById(HeroId.of("unknown-id"))).thenReturn(Optional.empty());
+
         try (Response response = target("heroes/unknown-id").request()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
                 .get()) {
@@ -144,4 +146,4 @@ class HeroDetailsResourceTest extends JerseyTest {
         );
         return new Hero(HeroId.of(id), ownerId, new HeroName(name), Species.DWARF, stats, new Warrior());
     }
-}
+
