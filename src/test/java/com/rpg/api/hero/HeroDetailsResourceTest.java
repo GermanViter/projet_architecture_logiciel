@@ -55,7 +55,7 @@ class HeroDetailsResourceTest extends JerseyTest {
     @Override
     protected Application configure() {
         ResourceConfig config = new ResourceConfig();
-        new HeroInstaller(HEROES, StarterEquipmentCatalogue.create(), PLAYERS, SESSIONS, LOBBIES, GAMES)
+        new HeroInstaller(HEROES, HEROES, StarterEquipmentCatalogue.create(), PLAYERS, SESSIONS, LOBBIES, GAMES)
                 .install(config);
         config.register(new InvalidSessionExceptionMapper());
         config.register(new JsonbContextResolver());
