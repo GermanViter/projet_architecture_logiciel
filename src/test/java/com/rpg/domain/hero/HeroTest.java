@@ -52,6 +52,7 @@ import static com.rpg.domain.item.fixtures.ArmorFixture.aLeatherArmor;
 import static com.rpg.domain.item.fixtures.WeaponFixture.aDagger;
 import static com.rpg.domain.item.fixtures.WeaponFixture.aLongsword;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.rpg.domain.hero.fixtures.HeroFixture.EXPECTED_KILL_XP;
 
 class HeroTest {
     private static final int FULL_DAMAGE_ROLL = 8;
@@ -73,7 +74,7 @@ class HeroTest {
     private static final int LEATHER_AC = 11;
     private static final int MIN_LEVEL_UP_HP_GAIN = 1;
     private static final int HP_GAIN_DIVISOR = 2;
-    private static final int KILL_XP = Attack.KILL_EXPERIENCE_REWARD;
+
 
     private Potion aPotion() {
         return new Potion(new Dice(1, 4, 0), "Minor Potion");
@@ -423,8 +424,8 @@ class HeroTest {
         int expectedHpGain = Math.max(MIN_LEVEL_UP_HP_GAIN, (attacker.role().baseHp() / HP_GAIN_DIVISOR)
                 + attacker.getCharacteristic(Characteristics.CONSTITUTION)
                 .map(Characteristic::modifier).orElse(ZERO_XP));
-        assertThat(result.experienceGained()).isEqualTo(KILL_XP);
-        assertThat(attacker.experience()).isEqualTo(KILL_XP);
+        assertThat(result.experienceGained()).isEqualTo(EXPECTED_KILL_XP);
+        assertThat(attacker.experience()).isEqualTo(EXPECTED_KILL_XP);
         assertThat(attacker.level()).isEqualTo(LEVEL_TWO);
         assertThat(attacker.maxHp()).isEqualTo(maxHpBeforeLevelUp + expectedHpGain);
         assertThat(attacker.currentHp()).isEqualTo(hpBeforeLevelUp + expectedHpGain);

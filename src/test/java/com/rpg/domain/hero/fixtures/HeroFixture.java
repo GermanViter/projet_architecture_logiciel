@@ -38,6 +38,7 @@ public final class HeroFixture {
     public static final int HIGH_STRENGTH = 16;
     public static final int ODD_SCORE_BELOW_BOUNDARY = 15;
     public static final int EVEN_SCORE_AT_BOUNDARY = 16;
+    public static final int EXPECTED_KILL_XP = 300;
 
     public static final int LEVEL_ONE = 1;
     public static final int LEVEL_TWO = 2;
