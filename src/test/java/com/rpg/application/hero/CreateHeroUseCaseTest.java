@@ -12,7 +12,6 @@ import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.role.Warrior;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -24,9 +23,7 @@ import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
 import static com.rpg.domain.hero.fixtures.HeroFixture.defaultStats;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,22 +35,15 @@ class CreateHeroUseCaseTest {
     private HeroRepository heroRepository;
 
     @Mock
-    private HeroFactory heroFactory;
+    private HeroRepository heroCatalogue;
 
-    @InjectMocks
     private CreateHeroUseCase useCase;
+
+    private final HeroFactory heroFactory = new HeroFactory();
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        lenient().when(heroFactory.create(any(), any(), any(), any())).thenAnswer(invocation -> {
-            HeroName name = invocation.getArgument(0);
-            return new com.rpg.domain.hero.Hero(
-                    name,
-                    invocation.getArgument(1),
-                    invocation.getArgument(3),
-                    invocation.getArgument(2)
-            );
-        });
+        useCase = new CreateHeroUseCase(heroRepository, heroCatalogue, heroFactory);
     }
 
     @Test
