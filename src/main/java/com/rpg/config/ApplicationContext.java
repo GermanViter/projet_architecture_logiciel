@@ -9,6 +9,7 @@ import com.rpg.api.player.PlayerInstaller;
 import com.rpg.api.session.SessionInstaller;
 import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.dice.RandomDiceRoller;
+import com.rpg.domain.hero.HeroRegistry;
 import com.rpg.infrastructure.equipment.StarterEquipmentCatalogue;
 import com.rpg.infrastructure.game.GameRegistry;
 import com.rpg.infrastructure.hero.StarterHeroCatalogue;
@@ -32,12 +33,13 @@ public final class ApplicationContext {
         LobbyRegistry lobbyRegistry = new LobbyRegistry();
         var heroCatalogue = StarterHeroCatalogue.create();
         var equipmentCatalogue = StarterEquipmentCatalogue.create();
+        HeroRegistry heroRegistry = new HeroRegistry(); // For player-created heroes
         DiceRoller diceRoller = new RandomDiceRoller();
         new PlayerInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new SessionInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new EquipmentInstaller(equipmentCatalogue, playerRegistry, sessionRegistry)
                 .install(resourceConfig);
-        new HeroInstaller(heroCatalogue, equipmentCatalogue, playerRegistry, sessionRegistry,
+        new HeroInstaller(heroCatalogue, heroRegistry, equipmentCatalogue, playerRegistry, sessionRegistry,
                 lobbyRegistry, gameRegistry, diceRoller)
                 .install(resourceConfig);
         new LobbyInstaller(playerRegistry, sessionRegistry, heroCatalogue, gameRegistry, lobbyRegistry)
