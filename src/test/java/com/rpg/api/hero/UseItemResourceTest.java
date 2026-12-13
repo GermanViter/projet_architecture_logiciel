@@ -12,6 +12,7 @@ import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Email;
 import com.rpg.domain.player.Player;
 import com.rpg.domain.player.PlayerRepository;
+import com.rpg.domain.player.Pseudonym;
 import com.rpg.domain.session.SessionRepository;
 import com.rpg.domain.session.SessionToken;
 import com.rpg.domain.game.GameRepository;
@@ -231,8 +232,29 @@ class UseItemResourceTest extends JerseyTest {
 
     @Test
     void useHealingPotion_heroEliminatedInGame_returns409() {
-        // This test would require setting up a game with the hero at 0 HP
-        // For now we'll skip this as it requires more game setup
+        String heroId = findHeroId("Aldric");
+        var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
+
+        // Start a game with this hero (host is the player from prepareRepositories)
+        Lobby lobby = LOBBY_REGISTRY.findAll().stream().findFirst().orElseThrow();
+        Pseudonym host = lobby.host();
+        GAME_REGISTRY.addGame(lobby.startGame(host));
+
+        // Reduce hero to 0 HP (eliminated)
+        hero.takeDamage(hero.currentHp());
+
+        // 2d4+2: rolls 4, 4 -> 4+4+2 = 10 (would heal, but hero is out of combat)
+        DICE_ROLLER.setRolls(4, 4);
+
+        try (Response response = target("heroes/" + heroId + "/item-uses").request()
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
+                .post(jakarta.ws.rs.client.Entity.json(new UseItemRequest("healing-potion")))) {
+
+            assertThat(response.getStatus()).isEqualTo(Response.Status.CONFLICT.getStatusCode());
+
+            JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
+            assertThat(body.getString("error")).isEqualTo("HERO_OUT_OF_COMBAT");
+        }
     }
 
     @Test
