@@ -10,6 +10,8 @@ public interface HeroRepository {
 
     Optional<Hero> findById(HeroId id);
 
+    void addHero(Hero hero);
+
     default void save(Hero hero) {
     }
 }

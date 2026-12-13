@@ -37,8 +37,9 @@ public class HeroRegistry implements HeroRepository {
 
     @Override
     public Optional<Hero> findByName(HeroName name) {
+        String normalizedSearchName = name.getName().toLowerCase();
         return heroes.stream()
-                .filter(hero -> hero.name().equals(name))
+                .filter(hero -> hero.name().getName().toLowerCase().equals(normalizedSearchName))
                 .findFirst();
     }
 
