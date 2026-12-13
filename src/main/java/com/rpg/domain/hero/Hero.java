@@ -18,6 +18,7 @@ import com.rpg.domain.item.Potion;
 import com.rpg.domain.item.Usable;
 import com.rpg.domain.item.Weapon;
 import com.rpg.domain.item.exceptions.ItemNotOwnedException;
+import com.rpg.domain.item.exceptions.ItemNotUsableException;
 
 import java.util.ArrayList;
 import java.util.List;
