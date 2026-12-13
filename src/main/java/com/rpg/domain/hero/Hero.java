@@ -246,7 +246,7 @@ public final class Hero {
 
     public AttackResult attack(Hero target, DiceRoller roller) {
         ensureCanAttack(target);
-        return wornAttack().against(target, roller);
+        return wornAttack().against(this, target, roller);
     }
 
     private void ensureCanAttack(Hero target) {
