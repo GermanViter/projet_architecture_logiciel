@@ -12,12 +12,14 @@ import com.rpg.domain.hero.species.Species;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.ArmorCategory;
 import com.rpg.domain.item.Equipable;
+import com.rpg.domain.item.HealingPotion;
 import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.Item;
 import com.rpg.domain.item.Potion;
 import com.rpg.domain.item.Usable;
 import com.rpg.domain.item.Weapon;
 import com.rpg.domain.item.exceptions.ItemNotOwnedException;
+import com.rpg.domain.item.exceptions.ItemNotUsableException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -149,6 +151,22 @@ public final class Hero {
         } else {
             item.use();
         }
+    }
+
+    public int use(HealingPotion potion, DiceRoller roller) {
+        if (!hasItem(potion)) {
+            throw new ItemNotOwnedException(potion);
+        }
+
+        int rolledHeal = potion.getHealing().roll(roller);
+        int missingHp = maxHp() - currentHp;
+        int actualHealed = Math.min(rolledHeal, missingHp);
+
+        if (actualHealed > 0) {
+            heal(actualHealed);
+        }
+        removeItem(potion);
+        return actualHealed;
     }
 
     public void takeDamage(int amount) {
