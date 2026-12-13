@@ -6,6 +6,7 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.hero.exceptions.HeroOutOfCombatException;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.item.Equipment;
@@ -19,8 +20,6 @@ import com.rpg.domain.item.exceptions.ItemNotUsableException;
 import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Player;
 import com.rpg.domain.player.Pseudonym;
-
-import java.util.Optional;
 
 public final class UseItemUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
@@ -46,56 +45,48 @@ public final class UseItemUseCase {
 
     public UseItemOutput execute(UseItemCommand command) {
         Player player = connectedPlayers.find(command.token());
-
         HeroId heroId = HeroId.of(command.heroId());
-        Hero hero = heroes.findById(heroId)
-                .orElseThrow(() -> new HeroNotFoundException(heroId));
-
-        ensurePlayerOwnsHero(player.pseudonym(), heroId);
-        ensureHeroIsNotOutOfCombat(heroId);
-
         EquipmentId equipmentId = EquipmentId.of(command.equipmentId());
-        Equipment equip = equipment.findById(equipmentId)
-                .orElseThrow(() -> new EquipmentNotFoundException());
 
-        ensureHeroHasItem(hero, equip.item());
-        ensureItemIsHealingPotion(equip.item());
+        synchronized (heroes) {
+            Hero hero = heroes.findById(heroId)
+                    .orElseThrow(() -> new HeroNotFoundException(heroId));
 
-        @SuppressWarnings("unchecked")
-        HealingPotion potion = (HealingPotion) equip.item();
-        int healed = hero.use(potion, diceRoller);
+            ensurePlayerOwnsHero(player.pseudonym(), hero);
+            ensureHeroIsNotOutOfCombat(heroId);
 
-        return new UseItemOutput(
-                equip.id().value(),
-                healed,
-                new UseItemOutput.HitPoints(hero.currentHp(), hero.maxHp())
-        );
+            Equipment equip = equipment.findById(equipmentId)
+                    .orElseThrow(EquipmentNotFoundException::new);
+
+            ensureHeroHasItem(hero, equip.item());
+            ensureItemIsHealingPotion(equip.item());
+
+            int healed = hero.use((HealingPotion) equip.item(), diceRoller);
+
+            return new UseItemOutput(
+                    equip.id().value(),
+                    healed,
+                    new UseItemOutput.HitPoints(hero.currentHp(), hero.maxHp())
+            );
+        }
     }
 
-    private void ensurePlayerOwnsHero(Pseudonym playerPseudonym, HeroId heroId) {
-        boolean heroOwnedByAnotherInLobby = lobbies.findAll().stream()
-                .flatMap(lobby -> lobby.members().stream())
-                .filter(member -> member.selectedHeroName().isPresent())
-                .anyMatch(member -> {
-                    String selectedHeroName = member.selectedHeroName().map(heroName -> heroName.getName()).orElse(null);
-                    return selectedHeroName != null && !member.pseudonym().equals(playerPseudonym)
-                            && heroes.findByName(new com.rpg.domain.hero.HeroName(selectedHeroName))
-                                    .map(h -> h.id().equals(heroId))
-                                    .orElse(false);
-                });
-
-        if (heroOwnedByAnotherInLobby) {
-            throw new com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException();
+    private void ensurePlayerOwnsHero(Pseudonym player, Hero hero) {
+        boolean ownsDirectly = player.getValue().equals(hero.ownerId());
+        boolean inLobbyOrGame = hasSelectedInALobby(player, hero.id()) || playsInAGame(player, hero.id());
+        if (!ownsDirectly && !inLobbyOrGame) {
+            throw new HeroNotOwnedByPlayerException();
         }
+    }
 
-        boolean heroOwnedByAnotherInGame = games.findAll().stream()
-                .flatMap(game -> game.snapshot().participants().stream())
-                .anyMatch(participant -> participant.heroId().equals(heroId)
-                        && !participant.player().equals(playerPseudonym));
+    private boolean hasSelectedInALobby(Pseudonym player, HeroId heroId) {
+        return lobbies.findAll().stream()
+                .anyMatch(lobby -> lobby.hasPlayerSelectedHero(player, heroId));
+    }
 
-        if (heroOwnedByAnotherInGame) {
-            throw new com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException();
-        }
+    private boolean playsInAGame(Pseudonym player, HeroId heroId) {
+        return games.findAll().stream()
+                .anyMatch(game -> game.hasPlayerPlayingHero(player, heroId));
     }
 
     private void ensureHeroIsNotOutOfCombat(HeroId heroId) {

@@ -58,9 +58,8 @@ class UseItemResourceTest extends JerseyTest {
         EQUIP_CATALOGUE = StarterEquipmentCatalogue.create();
         LOBBY_REGISTRY = new LobbyRegistry();
         GAME_REGISTRY = new GameRegistry();
-        DICE_ROLLER = new StubDiceRoller()
-                .andRolling(4, 4, 4)  // 2d4 minimum (4)
-                .andRolling(4, 10, 10); // 2d4 maximum (10)
+        DICE_ROLLER = StubDiceRoller.rolling(4, 4, 4)
+                .andRolling(4, 10, 10);
 
         ResourceConfig config = new ResourceConfig();
         new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY, DICE_ROLLER).install(config);
@@ -104,12 +103,12 @@ class UseItemResourceTest extends JerseyTest {
             JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
 
             assertThat(body.getString("equipmentId")).isEqualTo(potionEquipmentId);
-            assertThat(body.getInt("healed")).isGreaterThanOrEqualTo(0);
-            assertThat(body.getInt("healed")).isLessThanOrEqualTo(10);
+            assertThat(body.getInt("healed")).isAtLeast(0);
+            assertThat(body.getInt("healed")).isAtMost(10);
 
             JsonObject hp = body.getJsonObject("hitPoints");
-            assertThat(hp.getInt("current")).isLessThanOrEqualTo(hp.getInt("max"));
-            assertThat(hp.getInt("current")).isGreaterThanOrEqualTo(1);
+            assertThat(hp.getInt("current")).isAtMost(hp.getInt("max"));
+            assertThat(hp.getInt("current")).isAtLeast(1);
         }
     }
 
@@ -127,11 +126,11 @@ class UseItemResourceTest extends JerseyTest {
             JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
 
             assertThat(body.getString("equipmentId")).isEqualTo(potionEquipmentId);
-            assertThat(body.getInt("healed")).isGreaterThanOrEqualTo(0);
-            assertThat(body.getInt("healed")).isLessThanOrEqualTo(10);
+            assertThat(body.getInt("healed")).isAtLeast(0);
+            assertThat(body.getInt("healed")).isAtMost(10);
 
             JsonObject hp = body.getJsonObject("hitPoints");
-            assertThat(hp.getInt("current")).isLessThanOrEqualTo(hp.getInt("max"));
+            assertThat(hp.getInt("current")).isAtMost(hp.getInt("max"));
         }
     }
 
@@ -264,12 +263,15 @@ class UseItemResourceTest extends JerseyTest {
         String heroId = findHeroId("Aldric");
         // Use a weapon equipment ID instead of healing potion
         String axeEquipmentId = findEquipmentId("axe");
+        var hero = HERO_CATALOGUE.findById(com.rpg.domain.hero.HeroId.of(heroId)).orElseThrow();
+        var axeEquipment = EQUIP_CATALOGUE.findById(com.rpg.domain.item.EquipmentId.of(axeEquipmentId)).orElseThrow();
+        hero.addItem(axeEquipment.item());
 
         try (Response response = target("heroes/" + heroId + "/item-uses").request()
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + VALID_TOKEN)
                 .post(jakarta.ws.rs.client.Entity.json(new UseItemRequest(axeEquipmentId)))) {
 
-            assertThat(response.getStatus()).isEqualTo(Response.Status.UNPROCESSABLE_ENTITY.getStatusCode());
+            assertThat(response.getStatus()).isEqualTo(ItemNotUsableExceptionMapper.UNPROCESSABLE_ENTITY);
 
             JsonObject body = Json.createReader(new StringReader(response.readEntity(String.class))).readObject();
             assertThat(body.getString("error")).isEqualTo("ITEM_NOT_USABLE");
@@ -283,7 +285,7 @@ class UseItemResourceTest extends JerseyTest {
     }
 
     private String findEquipmentId(String equipmentName) {
-        return EQUIP_CATALOGUE.findByName(equipmentName)
+        return EQUIP_CATALOGUE.findById(com.rpg.domain.item.EquipmentId.of(equipmentName))
                 .map(equip -> equip.id().value())
                 .orElseThrow(() -> new IllegalStateException("Equipment not found: " + equipmentName));
     }
