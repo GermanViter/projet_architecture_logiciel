@@ -1,5 +1,6 @@
 package com.rpg.application.hero;
 
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.species.Species;
@@ -7,6 +8,7 @@ import com.rpg.domain.hero.species.Species;
 import java.util.Objects;
 
 public record CreateHeroOutput(
+        HeroId id,
         HeroName name,
         Species species,
         CharacterRole role,
@@ -24,6 +26,7 @@ public record CreateHeroOutput(
                 && experience == that.experience
                 && currentHp == that.currentHp
                 && maxHp == that.maxHp
+                && Objects.equals(id, that.id)
                 && Objects.equals(name, that.name)
                 && species == that.species
                 && role == that.role
@@ -32,6 +35,6 @@ public record CreateHeroOutput(
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, species, role, level, experience, currentHp, maxHp, playerId);
+        return Objects.hash(id, name, species, role, level, experience, currentHp, maxHp, playerId);
     }
 }

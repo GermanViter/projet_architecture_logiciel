@@ -65,7 +65,7 @@ public final class HeroInstaller {
     }
 
     public void install(ResourceConfig config) {
-        CreateHeroUseCase createHeroUseCase = new CreateHeroUseCase(heroRepository, new HeroFactory());
+        CreateHeroUseCase createHeroUseCase = new CreateHeroUseCase(heroRepository, heroCatalogueOrRegistry(), new HeroFactory());
 
         config.register(new AbstractBinder() {
             @Override
@@ -97,6 +97,7 @@ public final class HeroInstaller {
                 config.register(new AbstractBinder() {
                     @Override
                     protected void configure() {
+                        bind(connectedPlayers).to(ConnectedPlayerFinder.class);
                         bind(listHeroes).to(ListHeroesUseCase.class);
                         bind(getHeroDetails).to(GetHeroDetailsUseCase.class);
                         bind(addItemToInventory).to(AddItemToInventoryUseCase.class);
@@ -115,5 +116,9 @@ public final class HeroInstaller {
                 config.register(new ItemNotInInventoryExceptionMapper());
             }
         }
+    }
+
+    private HeroRepository heroCatalogueOrRegistry() {
+        return heroCatalogue != null ? heroCatalogue : heroRepository;
     }
 }

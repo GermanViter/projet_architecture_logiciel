@@ -1,5 +1,6 @@
 package com.rpg.application.hero;
 
+import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroFactory;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
@@ -11,6 +12,8 @@ import com.rpg.domain.hero.species.Species;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.role.Warrior;
 import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,6 +27,7 @@ import static com.rpg.domain.hero.fixtures.HeroFixture.defaultStats;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -176,18 +180,31 @@ class CreateHeroUseCaseTest {
     }
 
     @Test
-    void execute_caseInsensitiveDuplicateName_isRefused() {
+    void execute_nameTakenByCreatedHero_isRefusedAndNothingIsSaved() {
         CreateHeroCommand command = aCreateHeroCommand().build();
-        com.rpg.domain.hero.Hero existingHero = new com.rpg.domain.hero.Hero(
-                new com.rpg.domain.hero.HeroName("ALDRIC"),
-                Species.HUMAN,
-                defaultStats(AVERAGE_SCORE, AVERAGE_SCORE, AVERAGE_SCORE),
-                new Warrior()
-        );
-        when(heroRepository.findByName(any())).thenReturn(java.util.Optional.of(existingHero));
+        HeroName takenName = new HeroName(command.name());
+        when(heroRepository.findByName(takenName)).thenReturn(Optional.of(existingHeroNamed(takenName)));
 
         assertThrows(DuplicateHeroNameException.class,
                 () -> useCase.execute(command));
+
+        verify(heroRepository, never()).addHero(any());
+    }
+
+    @Test
+    void execute_nameTakenByStarterHero_isRefusedAndNothingIsSaved() {
+        CreateHeroCommand command = aCreateHeroCommand().build();
+        HeroName takenName = new HeroName(command.name());
+        when(heroCatalogue.findByName(takenName)).thenReturn(Optional.of(existingHeroNamed(takenName)));
+
+        assertThrows(DuplicateHeroNameException.class,
+                () -> useCase.execute(command));
+
+        verify(heroRepository, never()).addHero(any());
+    }
+
+    private static Hero existingHeroNamed(HeroName name) {
+        return new Hero(name, Species.HUMAN, defaultStats(AVERAGE_SCORE, AVERAGE_SCORE, AVERAGE_SCORE), new Warrior());
     }
 
     private static CreateHeroCommandBuilder aCreateHeroCommand() {

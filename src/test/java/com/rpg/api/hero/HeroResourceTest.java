@@ -59,12 +59,12 @@ class HeroResourceTest {
         request.species = "HUMAN";
         request.heroClass = "WARRIOR";
         request.abilities = java.util.Map.of(
-                com.rpg.domain.hero.characteristics.Characteristics.STRENGTH, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.DEXTERITY, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CONSTITUTION, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.INTELLIGENCE, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.WISDOM, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CHARISMA, 10
+                "strength", 10,
+                "dexterity", 10,
+                "constitution", 10,
+                "intelligence", 10,
+                "wisdom", 10,
+                "charisma", 10
         );
 
         Response response = heroResource.createHero(request, "Bearer token123");
@@ -80,12 +80,12 @@ class HeroResourceTest {
         request.species = "INVALID";
         request.heroClass = "WARRIOR";
         request.abilities = java.util.Map.of(
-                com.rpg.domain.hero.characteristics.Characteristics.STRENGTH, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.DEXTERITY, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CONSTITUTION, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.INTELLIGENCE, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.WISDOM, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CHARISMA, 10
+                "strength", 10,
+                "dexterity", 10,
+                "constitution", 10,
+                "intelligence", 10,
+                "wisdom", 10,
+                "charisma", 10
         );
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
@@ -101,12 +101,12 @@ class HeroResourceTest {
         request.species = "HUMAN";
         request.heroClass = "INVALID";
         request.abilities = java.util.Map.of(
-                com.rpg.domain.hero.characteristics.Characteristics.STRENGTH, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.DEXTERITY, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CONSTITUTION, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.INTELLIGENCE, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.WISDOM, 10,
-                com.rpg.domain.hero.characteristics.Characteristics.CHARISMA, 10
+                "strength", 10,
+                "dexterity", 10,
+                "constitution", 10,
+                "intelligence", 10,
+                "wisdom", 10,
+                "charisma", 10
         );
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,

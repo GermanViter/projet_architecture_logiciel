@@ -9,6 +9,8 @@ import com.rpg.application.hero.GetHeroDetailsUseCase;
 import com.rpg.application.hero.HeroDetailsOutput;
 import com.rpg.application.hero.ListHeroesCommand;
 import com.rpg.application.hero.ListHeroesUseCase;
+import com.rpg.application.session.ConnectedPlayerFinder;
+import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
@@ -28,6 +30,10 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+
 @Path("/heroes")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -36,27 +42,30 @@ public final class HeroResource {
     private final CreateHeroUseCase createHeroUseCase;
     private final ListHeroesUseCase listHeroes;
     private final GetHeroDetailsUseCase getHeroDetails;
+    private final ConnectedPlayerFinder connectedPlayers;
 
     @Inject
-    public HeroResource(CreateHeroUseCase createHeroUseCase, ListHeroesUseCase listHeroes, GetHeroDetailsUseCase getHeroDetails) {
+    public HeroResource(CreateHeroUseCase createHeroUseCase, ListHeroesUseCase listHeroes,
+                        GetHeroDetailsUseCase getHeroDetails, ConnectedPlayerFinder connectedPlayers) {
         this.createHeroUseCase = createHeroUseCase;
         this.listHeroes = listHeroes;
         this.getHeroDetails = getHeroDetails;
+        this.connectedPlayers = connectedPlayers;
     }
 
     @POST
     public Response createHero(@Valid @NotNull CreateHeroRequest request,
                                @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
-        String playerId = BearerToken.extractFrom(authorization);
+        String playerId = connectedPlayers.findPlayerId(BearerToken.extractFrom(authorization));
 
         Species species = parseSpecies(request.species);
-        CharacterRole role = parseRole(request.role);
+        CharacterRole role = parseRole(request.heroClass);
 
         CreateHeroCommand command = new CreateHeroCommand(
                 request.name,
                 species,
                 role,
-                request.abilityScores,
+                parseAbilities(request.abilities),
                 playerId
         );
 
@@ -64,7 +73,7 @@ public final class HeroResource {
 
         return Response
                 .created(UriBuilder.fromResource(HeroResource.class)
-                        .path(output.name().getName())
+                        .path(output.id().getValue())
                         .build())
                 .build();
     }
@@ -87,14 +96,28 @@ public final class HeroResource {
 
     private Species parseSpecies(String species) {
         try {
-            return Species.valueOf(species.toUpperCase());
+            return Species.valueOf(species.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Invalid species: " + species);
         }
     }
 
+    private Map<Characteristics, Integer> parseAbilities(Map<String, Integer> abilities) {
+        Map<Characteristics, Integer> abilityScores = new EnumMap<>(Characteristics.class);
+        abilities.forEach((ability, score) -> abilityScores.put(parseAbility(ability), score));
+        return abilityScores;
+    }
+
+    private Characteristics parseAbility(String ability) {
+        try {
+            return Characteristics.valueOf(ability.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid ability: " + ability);
+        }
+    }
+
     private CharacterRole parseRole(String role) {
-        return switch (role.toUpperCase()) {
+        return switch (role.toUpperCase(Locale.ROOT)) {
             case "WARRIOR" -> new Warrior();
             case "RANGER" -> new Ranger();
             default -> throw new IllegalArgumentException("Invalid role: " + role);

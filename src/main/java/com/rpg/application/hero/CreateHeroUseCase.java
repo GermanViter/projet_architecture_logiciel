@@ -11,21 +11,25 @@ import com.rpg.domain.hero.exceptions.IncompleteCharacteristicsException;
 import com.rpg.domain.hero.exceptions.InvalidCharacteristicException;
 import com.rpg.domain.hero.role.CharacterRole;
 import com.rpg.domain.hero.species.Species;
+import com.rpg.domain.item.Equipable;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public final class CreateHeroUseCase {
     private static final int REQUIRED_CHARACTERISTICS_COUNT = 6;
-    private static final Set<Characteristics> ALL_CHARACTERISTICS = Set.of(Characteristics.values());
+    private static final Set<Characteristics> ALL_CHARACTERISTICS = EnumSet.allOf(Characteristics.class);
 
     private final HeroRepository heroRepository;
+    private final HeroRepository heroCatalogue;
     private final HeroFactory heroFactory;
 
-    public CreateHeroUseCase(HeroRepository heroRepository, HeroFactory heroFactory) {
+    public CreateHeroUseCase(HeroRepository heroRepository, HeroRepository heroCatalogue, HeroFactory heroFactory) {
         this.heroRepository = heroRepository;
+        this.heroCatalogue = heroCatalogue;
         this.heroFactory = heroFactory;
     }
 
@@ -39,6 +43,7 @@ public final class CreateHeroUseCase {
 
         Hero hero = heroFactory.create(heroName, command.species(), command.role(), characteristics);
         hero = hero.withOwnerId(command.playerId());
+        equipInitialEquipment(hero);
         heroRepository.addHero(hero);
 
         return mapToOutput(hero, command.species(), command.playerId());
@@ -61,9 +66,16 @@ public final class CreateHeroUseCase {
     }
 
     private void checkNameAvailability(HeroName heroName) {
-        if (heroRepository.findByName(heroName).isPresent()) {
+        if (heroRepository.findByName(heroName).isPresent() || heroCatalogue.findByName(heroName).isPresent()) {
             throw new DuplicateHeroNameException(heroName);
         }
+    }
+
+    private void equipInitialEquipment(Hero hero) {
+        hero.getInventoryItems().stream()
+                .filter(Equipable.class::isInstance)
+                .map(Equipable.class::cast)
+                .forEach(hero::equip);
     }
 
     private List<Characteristic> buildCharacteristics(Map<Characteristics, Integer> abilityScores) {
@@ -76,6 +88,7 @@ public final class CreateHeroUseCase {
 
     private CreateHeroOutput mapToOutput(Hero hero, Species species, String playerId) {
         return new CreateHeroOutput(
+                hero.id(),
                 hero.name(),
                 species,
                 hero.role(),
