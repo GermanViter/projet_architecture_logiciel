@@ -6,5 +6,6 @@ public record AttackResult(
         int targetArmorClass,
         AttackOutcome outcome,
         int damage,
-        boolean targetDefeated) {
+        boolean targetDefeated,
+        int experienceGained) {
 }

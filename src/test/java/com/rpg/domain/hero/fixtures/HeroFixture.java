@@ -5,6 +5,7 @@ import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
+import com.rpg.domain.hero.role.Mage;
 import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.hero.species.Species;
@@ -37,6 +38,26 @@ public final class HeroFixture {
     public static final int HIGH_STRENGTH = 16;
     public static final int ODD_SCORE_BELOW_BOUNDARY = 15;
     public static final int EVEN_SCORE_AT_BOUNDARY = 16;
+    public static final int EXPECTED_KILL_XP = 300;
+
+    public static final int LEVEL_ONE = 1;
+    public static final int LEVEL_TWO = 2;
+    public static final int LEVEL_THREE = 3;
+    public static final int LEVEL_FOUR = 4;
+    public static final int LEVEL_FIVE = 5;
+
+    public static final int ZERO_XP = 0;
+    public static final int NEGATIVE_XP = -15;
+    public static final int JUST_BELOW_LEVEL_TWO_XP = 299;
+    public static final int LEVEL_TWO_XP = 300;
+    public static final int JUST_BELOW_LEVEL_THREE_XP = 899;
+    public static final int LEVEL_THREE_XP = 900;
+    public static final int JUST_BELOW_LEVEL_FOUR_XP = 2699;
+    public static final int LEVEL_FOUR_XP = 2700;
+    public static final int JUST_BELOW_LEVEL_FIVE_XP = 6499;
+    public static final int LEVEL_FIVE_XP = 6500;
+    public static final int EXTRA_XP_AT_MAX_LEVEL = 1200;
+    public static final int EXPECTED_TOTAL_XP_AFTER_CAP = LEVEL_FIVE_XP + EXTRA_XP_AT_MAX_LEVEL;
 
     private HeroFixture() {
     }
@@ -71,6 +92,28 @@ public final class HeroFixture {
 
     public static Hero anOwnedHeroWithEvenAndOddScores() {
         return heroWith(OWNED_HERO_ID_RAW, VALID_VALUE, OWNED_HERO_NAME_RAW, ODD_SCORE_BELOW_BOUNDARY, EVEN_SCORE_AT_BOUNDARY);
+    }
+
+    public static Hero aMage() {
+        return new Hero(
+                HeroId.generate(),
+                VALID_VALUE,
+                new HeroName("Merlin"),
+                Species.HUMAN,
+                defaultStats(AVERAGE_SCORE, AVERAGE_SCORE, AVERAGE_SCORE),
+                new Mage()
+        );
+    }
+
+    public static Hero aHeroWithStrengthAndDexterity(int strengthScore, int dexterityScore) {
+        return new Hero(
+                HeroId.generate(),
+                VALID_VALUE,
+                new HeroName(HERO_NAME),
+                Species.HUMAN,
+                defaultStats(strengthScore, dexterityScore, AVERAGE_SCORE),
+                new Warrior()
+        );
     }
 
     public static Hero aHeroWithStrength(int strength) {

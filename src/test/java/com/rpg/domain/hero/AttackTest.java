@@ -20,10 +20,11 @@ class AttackTest {
     @Test
     void against_naturalTwentyWithTotalBelowArmorClass_isStillACriticalHit() {
         Attack attack = new Attack(aLongsword().getDamage(), PENALTY_KEEPING_A_TWENTY_BELOW_CHAIN_MAIL);
+        Hero attacker = aHeroWithDexterityWearing(AVERAGE_SCORE, aChainMail());
         Hero target = aHeroWithDexterityWearing(AVERAGE_SCORE, aChainMail());
         DiceRoller roller = rolling(D20, NATURAL_TWENTY).andRolling(D8, DAMAGE_ROLL, DAMAGE_ROLL);
 
-        AttackResult result = attack.against(target, roller);
+        AttackResult result = attack.against(attacker, target, roller);
 
         assertThat(result.attackTotal()).isLessThan(result.targetArmorClass());
         assertThat(result.outcome()).isEqualTo(AttackOutcome.CRITICAL_HIT);
