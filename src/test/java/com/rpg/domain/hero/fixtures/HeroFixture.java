@@ -198,7 +198,9 @@ public final class HeroFixture {
     }
 
     public static List<Characteristic> averageCharacteristics() {
-        return defaultStats(AVERAGE_SCORE, AVERAGE_SCORE, AVERAGE_SCORE);
+        return Arrays.stream(Characteristics.values())
+                .map(type -> new Characteristic(type, AVERAGE_SCORE))
+                .toList();
     }
 
     private static List<Characteristic> averageCharacteristicsWith(Characteristics chosenType, int score) {
