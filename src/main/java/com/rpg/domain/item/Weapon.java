@@ -52,6 +52,11 @@ public class Weapon implements Equipable {
     }
 
     @Override
+    public boolean isSameKindAs(Item other) {
+        return other instanceof Weapon weapon && weapon.category == category;
+    }
+
+    @Override
     public String toString() {
         return name + " (" + getDamage() + ", " + getCharacteristic() + ")";
     }

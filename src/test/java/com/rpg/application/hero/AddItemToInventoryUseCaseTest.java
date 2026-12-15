@@ -44,6 +44,8 @@ import static org.mockito.Mockito.when;
 
 class AddItemToInventoryUseCaseTest {
     private static final int INVENTORY_SIZE_AFTER_ONE_ADDITION = 3;
+    private static final String STARTER_SWORD_ID = "longsword";
+    private static final String STARTER_CHAIN_MAIL_ID = "chain-mail";
 
     private final HeroRepository heroes = mock(HeroRepository.class);
     private final EquipmentRepository equipment = mock(EquipmentRepository.class);
@@ -96,6 +98,19 @@ class AddItemToInventoryUseCaseTest {
             }
         }
         assertThat(foundAxe).isTrue();
+    }
+
+    @Test
+    void execute_heroWithStarterEquipment_reportsCatalogueIdsForStarterItems() {
+        when(equipment.findAll()).thenReturn(StarterEquipmentCatalogue.create().findAll());
+
+        HeroInventoryOutput output = useCase.execute(new AddItemToInventoryCommand(
+                VALID_TOKEN, hero.id().getValue(), "axe"));
+
+        assertThat(output.inventory().stream()
+                .map(HeroInventoryOutput.InventoryItemOutput::equipmentId)
+                .toList())
+                .containsExactly(STARTER_SWORD_ID, STARTER_CHAIN_MAIL_ID, "axe");
     }
 
     @Test

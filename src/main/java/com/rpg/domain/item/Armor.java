@@ -41,6 +41,11 @@ public class Armor implements Equipable {
     }
 
     @Override
+    public boolean isSameKindAs(Item other) {
+        return other instanceof Armor armor && armor.category == category;
+    }
+
+    @Override
     public String toString() {
         return name + " (base " + category.baseProtection()
                 + (category.allowsDexterityBonus() ? ", + Dexterity" : ", no Dexterity bonus") + ")";

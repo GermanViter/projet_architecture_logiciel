@@ -16,6 +16,9 @@ import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Player;
 import com.rpg.domain.player.Pseudonym;
 
+import java.util.Optional;
+import java.util.function.Predicate;
+
 public final class AddItemToInventoryUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
     private final HeroRepository heroes;
@@ -90,10 +93,15 @@ public final class AddItemToInventoryUseCase {
     }
 
     private Equipment findMatchingEquipment(Item item) {
-        return equipment.findAll().stream()
-                .filter(eq -> eq.item().equals(item))
-                .findFirst()
+        return findCatalogueEntry(catalogued -> catalogued.equals(item))
+                .or(() -> findCatalogueEntry(item::isSameKindAs))
                 .orElseGet(() -> syntheticEquipment(item));
+    }
+
+    private Optional<Equipment> findCatalogueEntry(Predicate<Item> matches) {
+        return equipment.findAll().stream()
+                .filter(entry -> matches.test(entry.item()))
+                .findFirst();
     }
 
     private Equipment syntheticEquipment(Item item) {
