@@ -5,6 +5,7 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.lobby.Lobby;
 import com.rpg.domain.lobby.LobbyId;
 import com.rpg.domain.lobby.LobbyRepository;
@@ -30,14 +31,9 @@ public final class SelectHeroUseCase {
         Lobby lobby = lobbies.findById(LobbyId.of(command.lobbyId()))
                 .orElseThrow(LobbyNotFoundException::new);
 
-        Hero ownedHero;
-        synchronized (heroes) {
-            Hero current = findHero(new HeroName(command.heroName()));
-            ensureHeroNotOwnedByAnotherPlayer(current, selector.getValue());
-            ownedHero = current.withOwnerId(selector.getValue());
-            lobby.selectHero(selector, ownedHero);
-            heroes.save(ownedHero);
-        }
+        Hero hero = findHero(new HeroName(command.heroName()));
+        ensureSelectorOwnsHero(hero, selector);
+        lobby.selectHero(selector, hero);
 
         return LobbyOutput.from(lobby);
     }
@@ -47,10 +43,9 @@ public final class SelectHeroUseCase {
                 .orElseThrow(() -> new HeroNotFoundException(name));
     }
 
-    private static void ensureHeroNotOwnedByAnotherPlayer(Hero hero, String selectorValue) {
-        String currentOwner = hero.ownerId();
-        if (currentOwner != null && !currentOwner.isEmpty() && !currentOwner.equals(selectorValue)) {
-            throw new CannotSelectHeroForAnotherPlayerException();
+    private static void ensureSelectorOwnsHero(Hero hero, Pseudonym selector) {
+        if (!hero.isOwnedBy(selector.getValue())) {
+            throw new HeroNotOwnedByPlayerException();
         }
     }
 

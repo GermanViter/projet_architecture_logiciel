@@ -290,6 +290,10 @@ public final class Hero {
     public HeroName name() {
         return name;
     }
+    public boolean isOwnedBy(String playerId) {
+        return ownerId.equals(playerId);
+    }
+
 
     public Species species() {
         return species;
