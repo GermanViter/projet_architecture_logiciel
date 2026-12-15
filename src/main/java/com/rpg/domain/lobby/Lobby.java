@@ -1,10 +1,15 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.game.Game;
+import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
+import com.rpg.domain.lobby.exceptions.GameAlreadyStartedException;
 import com.rpg.domain.lobby.exceptions.HeroAlreadyTakenException;
 import com.rpg.domain.lobby.exceptions.LobbyFullException;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
+import com.rpg.domain.lobby.exceptions.NotEnoughPlayersException;
 import com.rpg.domain.lobby.exceptions.NotHostException;
 import com.rpg.domain.lobby.exceptions.PlayerAlreadyMemberException;
 import com.rpg.domain.lobby.exceptions.PlayerNotInLobbyException;
@@ -16,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 public final class Lobby {
+    private static final int MIN_PLAYERS_TO_START = 2;
     private static final int MAX_PLAYERS = 4;
 
     private final LobbyId id;
@@ -76,15 +82,23 @@ public final class Lobby {
         members.set(members.indexOf(member), member.withHero(hero));
     }
 
-    public synchronized void startGame(Pseudonym requester) {
+    public synchronized Game startGame(Pseudonym requester) {
         ensureIsHost(requester);
+        ensureGameHasNotStarted();
         ensureIsOpen();
+        ensureEnoughPlayers();
         ensureEveryMemberIsReady();
+        Game game = Game.startedFrom(id, participants());
         status = LobbyStatus.STARTED;
+        return game;
     }
 
     public synchronized boolean hasMember(Pseudonym pseudonym) {
         return findMember(pseudonym).isPresent();
+    }
+
+    public synchronized boolean hasPlayerSelectedHero(Pseudonym player, HeroId heroId) {
+        return members.stream().anyMatch(member -> member.hasSelected(player, heroId));
     }
 
     public synchronized boolean isEmpty() {
@@ -107,6 +121,10 @@ public final class Lobby {
         return status == LobbyStatus.OPEN && availableSeats() > 0;
     }
 
+    private List<Participant> participants() {
+        return members.stream().map(LobbyMember::asParticipant).toList();
+    }
+
     private Optional<Pseudonym> currentHost() {
         return members.stream().findFirst().map(LobbyMember::pseudonym);
     }
@@ -123,6 +141,12 @@ public final class Lobby {
         }
     }
 
+    private void ensureGameHasNotStarted() {
+        if (status == LobbyStatus.STARTED) {
+            throw new GameAlreadyStartedException();
+        }
+    }
+
     private void ensureIsHost(Pseudonym requester) {
         if (!isHostedBy(requester)) {
             throw new NotHostException();
@@ -131,6 +155,12 @@ public final class Lobby {
 
     private boolean isHostedBy(Pseudonym requester) {
         return !members.isEmpty() && host().equals(requester);
+    }
+
+    private void ensureEnoughPlayers() {
+        if (members.size() < MIN_PLAYERS_TO_START) {
+            throw new NotEnoughPlayersException();
+        }
     }
 
     private void ensureEveryMemberIsReady() {

@@ -10,10 +10,11 @@ import com.rpg.application.lobby.ListLobbiesUseCase;
 import com.rpg.application.lobby.SelectHeroUseCase;
 import com.rpg.application.lobby.StartGameUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
+import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.hero.HeroRepository;
+import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
-import com.rpg.infrastructure.lobby.LobbyRegistry;
 import org.glassfish.hk2.utilities.binding.AbstractBinder;
 import org.glassfish.jersey.server.ResourceConfig;
 
@@ -21,23 +22,27 @@ public final class LobbyInstaller {
     private final PlayerRepository players;
     private final SessionRepository sessions;
     private final HeroRepository heroes;
+    private final GameRepository games;
+    private final LobbyRepository lobbies;
 
-    public LobbyInstaller(PlayerRepository players, SessionRepository sessions, HeroRepository heroes) {
+    public LobbyInstaller(PlayerRepository players, SessionRepository sessions, HeroRepository heroes,
+                          GameRepository games, LobbyRepository lobbies) {
         this.players = players;
         this.sessions = sessions;
         this.heroes = heroes;
+        this.games = games;
+        this.lobbies = lobbies;
     }
 
     public void install(ResourceConfig config) {
-        LobbyRegistry lobbyRegistry = new LobbyRegistry();
         ConnectedPlayerFinder connectedPlayers = new ConnectedPlayerFinder(sessions, players);
-        CreateLobbyUseCase createLobby = new CreateLobbyUseCase(connectedPlayers, lobbyRegistry);
-        JoinLobbyUseCase joinLobby = new JoinLobbyUseCase(connectedPlayers, lobbyRegistry);
-        LeaveLobbyUseCase leaveLobby = new LeaveLobbyUseCase(connectedPlayers, lobbyRegistry);
-        ListLobbiesUseCase listLobbies = new ListLobbiesUseCase(lobbyRegistry);
-        GetLobbyDetailsUseCase getLobbyDetails = new GetLobbyDetailsUseCase(lobbyRegistry);
-        SelectHeroUseCase selectHero = new SelectHeroUseCase(connectedPlayers, lobbyRegistry, heroes);
-        StartGameUseCase startGame = new StartGameUseCase(connectedPlayers, lobbyRegistry);
+        CreateLobbyUseCase createLobby = new CreateLobbyUseCase(connectedPlayers, lobbies);
+        JoinLobbyUseCase joinLobby = new JoinLobbyUseCase(connectedPlayers, lobbies);
+        LeaveLobbyUseCase leaveLobby = new LeaveLobbyUseCase(connectedPlayers, lobbies);
+        ListLobbiesUseCase listLobbies = new ListLobbiesUseCase(lobbies);
+        GetLobbyDetailsUseCase getLobbyDetails = new GetLobbyDetailsUseCase(lobbies);
+        SelectHeroUseCase selectHero = new SelectHeroUseCase(connectedPlayers, lobbies, heroes);
+        StartGameUseCase startGame = new StartGameUseCase(connectedPlayers, lobbies, games);
 
         config.register(new AbstractBinder() {
             @Override

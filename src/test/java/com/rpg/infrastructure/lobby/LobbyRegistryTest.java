@@ -5,19 +5,13 @@ import com.rpg.domain.lobby.LobbyId;
 import com.rpg.domain.lobby.exceptions.LobbyNotOpenException;
 import com.rpg.domain.lobby.exceptions.PlayerAlreadyInLobbyException;
 import com.rpg.domain.lobby.exceptions.PlayerAlreadyMemberException;
-import com.rpg.domain.player.Pseudonym;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.rpg.concurrency.ConcurrentAttempts.runAtOnce;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobby;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobbyHostedBy;
 import static com.rpg.domain.player.fixtures.PseudonymFixture.OTHER_VALUE;
@@ -179,44 +173,13 @@ class LobbyRegistryTest {
         registry.addLobby(firstLobby);
         registry.addLobby(secondLobby);
 
-        List<Throwable> outcomes = joinConcurrently(aPseudonym(), firstLobby, secondLobby);
+        List<Throwable> outcomes = runAtOnce(
+                () -> registry.joinLobby(firstLobby, aPseudonym()),
+                () -> registry.joinLobby(secondLobby, aPseudonym()));
 
         assertThat(outcomes.stream().filter(Objects::isNull).count()).isEqualTo(ONE_SUCCESS);
         assertThat(outcomes.stream().filter(PlayerAlreadyInLobbyException.class::isInstance).count())
                 .isEqualTo(ONE_REFUSAL);
         assertThat(firstLobby.hasMember(aPseudonym())).isNotEqualTo(secondLobby.hasMember(aPseudonym()));
-    }
-
-    private List<Throwable> joinConcurrently(Pseudonym player, Lobby... targets) throws InterruptedException {
-        CountDownLatch startSignal = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(targets.length);
-        try {
-            List<Future<Throwable>> attempts = new ArrayList<>();
-            for (Lobby target : targets) {
-                attempts.add(executor.submit(() -> {
-                    startSignal.await();
-                    return attemptToJoin(target, player);
-                }));
-            }
-            startSignal.countDown();
-            List<Throwable> outcomes = new ArrayList<>();
-            for (Future<Throwable> attempt : attempts) {
-                outcomes.add(attempt.get());
-            }
-            return outcomes;
-        } catch (ExecutionException e) {
-            throw new AssertionError(e.getCause());
-        } finally {
-            executor.shutdownNow();
-        }
-    }
-
-    private Throwable attemptToJoin(Lobby target, Pseudonym player) {
-        try {
-            registry.joinLobby(target, player);
-            return null;
-        } catch (RuntimeException refusal) {
-            return refusal;
-        }
     }
 }

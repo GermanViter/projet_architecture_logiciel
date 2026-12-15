@@ -27,7 +27,7 @@ Closes #
 - [ ] Le code compile
 - [ ] La branche est rebasée sur `develop` à jour
 - [ ] Les commits suivent Conventional Commits, en français
-- [ ] La PR porte sur un seul sujet (idéalement moins de ~400 lignes modifiées)
+- [ ] La PR porte sur un seul sujet (au moins 100 lignes modifiées, sans maximum)
 
 **Code propre**
 - [ ] Les noms révèlent l'intention et utilisent le vocabulaire du domaine

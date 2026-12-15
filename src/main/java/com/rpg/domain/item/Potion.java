@@ -26,4 +26,9 @@ public class Potion implements Usable {
     public String getName() {
         return name;
     }
+
+    @Override
+    public boolean isSameKindAs(Item other) {
+        return other != null && other.getClass() == getClass();
+    }
 }

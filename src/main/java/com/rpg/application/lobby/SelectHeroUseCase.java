@@ -5,6 +5,7 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.lobby.Lobby;
 import com.rpg.domain.lobby.LobbyId;
 import com.rpg.domain.lobby.LobbyRepository;
@@ -29,8 +30,9 @@ public final class SelectHeroUseCase {
         ensureSelectsForThemselves(selector, command.playerId());
         Lobby lobby = lobbies.findById(LobbyId.of(command.lobbyId()))
                 .orElseThrow(LobbyNotFoundException::new);
-        Hero hero = findHero(new HeroName(command.heroName()));
 
+        Hero hero = findHero(new HeroName(command.heroName()));
+        ensureSelectorOwnsHero(hero, selector);
         lobby.selectHero(selector, hero);
 
         return LobbyOutput.from(lobby);
@@ -39,6 +41,12 @@ public final class SelectHeroUseCase {
     private Hero findHero(HeroName name) {
         return heroes.findByName(name)
                 .orElseThrow(() -> new HeroNotFoundException(name));
+    }
+
+    private static void ensureSelectorOwnsHero(Hero hero, Pseudonym selector) {
+        if (!hero.isOwnedBy(selector.getValue())) {
+            throw new HeroNotOwnedByPlayerException();
+        }
     }
 
     private static void ensureSelectsForThemselves(Pseudonym selector, String playerId) {

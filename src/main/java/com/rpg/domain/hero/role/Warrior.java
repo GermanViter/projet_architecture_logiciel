@@ -44,8 +44,8 @@ public class Warrior implements CharacterRole {
     @Override
     public List<Item> initialEquipment() {
         return List.of(
-            new Weapon(new ItemName("Long Sword"), WeaponCategory.SWORD),
-            new Armor(new ItemName("Mesh Armor"), ArmorCategory.CHAINMAIL)
+                new Weapon(new ItemName("Long Sword"), WeaponCategory.SWORD),
+                new Armor(new ItemName("Mesh Armor"), ArmorCategory.CHAINMAIL)
         );
     }
 }

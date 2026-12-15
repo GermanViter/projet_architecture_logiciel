@@ -54,10 +54,6 @@ public final class Characteristic {
         return type.getInitiativeBonus(value);
     }
 
-    public int armorBonus(boolean allowsDexBonus) {
-        return type.getArmorBonus(value, allowsDexBonus);
-    }
-
     public static int maximumCreationValue() { return MAX_VALUE_CREATION; }
     public static int minimumCreationValue() { return MIN_VALUE_CREATION; }
 

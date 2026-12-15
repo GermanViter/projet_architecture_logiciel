@@ -5,6 +5,7 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
+import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.lobby.Lobby;
 import com.rpg.domain.lobby.LobbyId;
 import com.rpg.domain.lobby.LobbyRepository;
@@ -14,6 +15,7 @@ import com.rpg.domain.player.PlayerRepository;
 import com.rpg.domain.session.SessionRepository;
 import com.rpg.domain.session.SessionToken;
 import com.rpg.domain.session.exceptions.InvalidSessionException;
+import com.rpg.infrastructure.hero.StarterHeroCatalogue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,8 +26,10 @@ import java.util.Optional;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.rpg.domain.hero.fixtures.HeroFixture.HERO_NAME;
+import static com.rpg.domain.hero.fixtures.HeroFixture.OTHER_HERO_NAME;
 import static com.rpg.domain.hero.fixtures.HeroFixture.UNKNOWN_HERO_NAME;
 import static com.rpg.domain.hero.fixtures.HeroFixture.aHero;
+import static com.rpg.domain.hero.fixtures.HeroFixture.anotherHero;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.UNKNOWN_LOBBY_ID;
 import static com.rpg.domain.lobby.fixtures.LobbyFixture.aLobby;
 import static com.rpg.domain.player.fixtures.EmailFixture.anEmail;
@@ -35,11 +39,15 @@ import static com.rpg.domain.player.fixtures.PseudonymFixture.VALID_VALUE;
 import static com.rpg.domain.session.fixtures.SessionTokenFixture.VALID_TOKEN;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SelectHeroUseCaseTest {
+    private static final String CATALOGUE_HERO_NAME = "Aldric";
+
     @Mock
     private SessionRepository sessions;
 
@@ -101,6 +109,31 @@ class SelectHeroUseCaseTest {
                 () -> useCase.execute(selectCommand(VALID_VALUE, UNKNOWN_HERO_NAME)));
 
         assertThat(lobbyOfThePlayer.members().get(0).selectedHeroName()).isEmpty();
+    }
+
+    @Test
+    void execute_heroOwnedByAnotherPlayer_isRefusedAndNoHeroIsSelected() {
+        whenTokenBelongsToAPlayer();
+        whenLobbyIsStored(lobbyOfThePlayer);
+        whenHeroExists(anotherHero());
+
+        assertThrows(HeroNotOwnedByPlayerException.class,
+                () -> useCase.execute(selectCommand(VALID_VALUE, OTHER_HERO_NAME)));
+
+        assertThat(lobbyOfThePlayer.members().get(0).selectedHeroName()).isEmpty();
+    }
+
+    @Test
+    void execute_unownedCatalogueHero_isRefusedAndTheCatalogueIsLeftUntouched() {
+        Hero catalogueHero = StarterHeroCatalogue.create().findByName(new HeroName(CATALOGUE_HERO_NAME)).orElseThrow();
+        whenTokenBelongsToAPlayer();
+        whenLobbyIsStored(lobbyOfThePlayer);
+        whenHeroExists(catalogueHero);
+
+        assertThrows(HeroNotOwnedByPlayerException.class,
+                () -> useCase.execute(selectCommand(VALID_VALUE, CATALOGUE_HERO_NAME)));
+
+        verify(heroes, never()).save(any());
     }
 
     @Test

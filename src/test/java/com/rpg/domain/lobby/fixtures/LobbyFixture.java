@@ -9,7 +9,7 @@ import com.rpg.domain.player.fixtures.PseudonymFixture;
 import java.util.List;
 
 public final class LobbyFixture {
-    public static final int MIN_PLAYERS = 1;
+    public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 4;
     public static final String UNKNOWN_LOBBY_ID = "an-unknown-lobby";
     private static final String GUEST_PSEUDONYM_PREFIX = "Guest";
@@ -29,6 +29,14 @@ public final class LobbyFixture {
         for (int guest = 1; guest < memberCount; guest++) {
             lobby.join(new Pseudonym(GUEST_PSEUDONYM_PREFIX + guest));
         }
+        return lobby;
+    }
+
+    public static Lobby aLobbyWithTwoReadyPlayers() {
+        Lobby lobby = aLobby();
+        lobby.join(PseudonymFixture.anotherPseudonym());
+        lobby.selectHero(PseudonymFixture.aPseudonym(), HeroFixture.aHero());
+        lobby.selectHero(PseudonymFixture.anotherPseudonym(), HeroFixture.anotherHero());
         return lobby;
     }
 

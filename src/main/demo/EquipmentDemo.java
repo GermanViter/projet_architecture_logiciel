@@ -9,7 +9,6 @@ import com.rpg.domain.hero.role.Mage;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.item.Armor;
 import com.rpg.domain.item.ArmorCategory;
-import com.rpg.domain.item.Inventory;
 import com.rpg.domain.item.ItemName;
 import com.rpg.domain.item.Weapon;
 import com.rpg.domain.item.WeaponCategory;
@@ -29,10 +28,9 @@ public class EquipmentDemo {
         chars.add(new Characteristic(Characteristics.WISDOM, 12));
 
         // Warrior starts with Long Sword + Mesh Armor in inventory automatically
-        Inventory inventory = new Inventory();
-        Hero hero = new Hero(new HeroName("Conan"), chars, new Warrior(), inventory);
+        Hero hero = new Hero(new HeroName("Conan"), chars, new Warrior());
         System.out.println("Created Warrior: " + hero.name().getName() + " (maxHp: " + hero.maxHp() + ")");
-        System.out.println("Starting inventory size: " + inventory.size());
+        System.out.println("Starting inventory size: " + hero.getInventorySize());
 
         // Test 1: Equip item NOT in inventory
         System.out.println("\n--- Test 1: Equip item NOT in inventory ---");
@@ -48,7 +46,7 @@ public class EquipmentDemo {
         // Test 2: Mage cannot equip a BOW (class restriction)
         System.out.println("\n--- Test 2: Mage cannot equip a BOW ---");
         try {
-            Hero mage = new Hero(new HeroName("Gandalf"), chars, new Mage(), new Inventory());
+            Hero mage = new Hero(new HeroName("Gandalf"), chars, new Mage());
             Weapon bow = new Weapon(new ItemName("Longbow"), WeaponCategory.BOW);
             mage.addItem(bow);
             mage.equip(bow);
@@ -84,7 +82,6 @@ public class EquipmentDemo {
             System.out.println("ERROR: " + e.getMessage());
         }
 
-        // Test 5: Swap weapon — old one returns to inventory
         System.out.println("\n--- Test 5: Swap weapon ---");
         try {
             Weapon sword = new Weapon(new ItemName("Iron Sword"), WeaponCategory.SWORD);
@@ -101,7 +98,7 @@ public class EquipmentDemo {
         // Test 6: Mage cannot use heavy armor
         System.out.println("\n--- Test 6: Mage cannot equip heavy armor ---");
         try {
-            Hero mage = new Hero(new HeroName("Merlin"), chars, new Mage(), new Inventory());
+            Hero mage = new Hero(new HeroName("Merlin"), chars, new Mage());
             Armor heavyArmor = new Armor(new ItemName("Heavy Plate"), ArmorCategory.CHAINMAIL);
             mage.addItem(heavyArmor);
             mage.equip(heavyArmor);

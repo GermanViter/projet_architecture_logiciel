@@ -1,6 +1,7 @@
 package com.rpg.api.lobby;
 
 import com.rpg.api.BearerToken;
+import com.rpg.application.game.GameOutput;
 import com.rpg.application.lobby.CreateLobbyCommand;
 import com.rpg.application.lobby.CreateLobbyUseCase;
 import com.rpg.application.lobby.GetLobbyDetailsOutput;
@@ -41,6 +42,7 @@ public final class LobbyResource {
     private static final String PLAYER_ID_PATH = "{playerId}";
     private static final String HERO_PATH = "hero";
     private static final String LOBBY_GAME_PATH = "{lobbyId}/game";
+    private static final String GAMES_PATH = "/games";
 
     private final CreateLobbyUseCase createLobby;
     private final JoinLobbyUseCase joinLobby;
@@ -121,10 +123,15 @@ public final class LobbyResource {
     @Path(LOBBY_GAME_PATH)
     public Response startGame(@PathParam("lobbyId") String lobbyId,
                               @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization) {
-        LobbyOutput output = startGame.execute(
+        GameOutput output = startGame.execute(
                 new StartGameCommand(BearerToken.extractFrom(authorization), lobbyId));
 
-        return Response.ok(output).build();
+        return Response
+                .created(UriBuilder.fromPath(GAMES_PATH)
+                        .path(output.id())
+                        .build())
+                .entity(output)
+                .build();
     }
 
     @GET

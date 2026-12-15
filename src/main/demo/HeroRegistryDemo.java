@@ -8,7 +8,6 @@ import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.exceptions.DuplicateHeroNameException;
 import com.rpg.domain.hero.role.Mage;
 import com.rpg.domain.hero.role.Warrior;
-import com.rpg.domain.item.Inventory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +28,7 @@ public class HeroRegistryDemo {
         // Test 1: Add hero to empty registry
         System.out.println("--- Test 1: Add hero to registry ---");
         try {
-            Hero conan = new Hero(new HeroName("Conan"), chars, new Warrior(), new Inventory());
+            Hero conan = new Hero(new HeroName("Conan"), chars, new Warrior());
             registry.addHero(conan);
             List<Hero> heroes = registry.allHeroes();
             if (heroes.size() == 1 && heroes.get(0).name().equals(conan.name())) {
@@ -47,7 +46,7 @@ public class HeroRegistryDemo {
         // Test 2: Reject duplicate hero name
         System.out.println("\n--- Test 2: Reject duplicate hero name ---");
         try {
-            Hero duplicateConan = new Hero(new HeroName("Conan"), chars, new Mage(), new Inventory());
+            Hero duplicateConan = new Hero(new HeroName("Conan"), chars, new Mage());
             registry.addHero(duplicateConan);
             hasFailed = true;
             System.out.println("ERROR: Should have thrown DuplicateHeroNameException!");
@@ -59,7 +58,7 @@ public class HeroRegistryDemo {
         // Test 3: Add second hero with distinct name
         System.out.println("\n--- Test 3: Add second hero with distinct name ---");
         try {
-            Hero gandalf = new Hero(new HeroName("Gandalf"), chars, new Mage(), new Inventory());
+            Hero gandalf = new Hero(new HeroName("Gandalf"), chars, new Mage());
             registry.addHero(gandalf);
             List<Hero> heroes = registry.allHeroes();
             if (heroes.size() == 2) {
@@ -78,7 +77,7 @@ public class HeroRegistryDemo {
         System.out.println("\n--- Test 4: Defensive copy of allHeroes() ---");
         try {
             List<Hero> heroesCopy = registry.allHeroes();
-            Hero temporaryHero = new Hero(new HeroName("Temporary"), chars, new Warrior(), new Inventory());
+            Hero temporaryHero = new Hero(new HeroName("Temporary"), chars, new Warrior());
             heroesCopy.add(temporaryHero);
 
             if (registry.allHeroes().size() == 2) {

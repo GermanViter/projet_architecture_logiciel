@@ -1,6 +1,8 @@
 package com.rpg.domain.lobby;
 
+import com.rpg.domain.game.Participant;
 import com.rpg.domain.hero.Hero;
+import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroName;
 import com.rpg.domain.player.Pseudonym;
 
@@ -32,12 +34,20 @@ public final class LobbyMember {
         return selectedHeroName().filter(heroName::equals).isPresent();
     }
 
+    boolean hasSelected(Pseudonym player, HeroId heroId) {
+        return pseudonym.equals(player) && hero != null && hero.id().equals(heroId);
+    }
+
     public boolean isReady() {
         return hero != null;
     }
 
     public LobbyMember withHero(Hero newHero) {
         return new LobbyMember(this.pseudonym, newHero);
+    }
+
+    Participant asParticipant() {
+        return new Participant(pseudonym, hero);
     }
 
     @Override
