@@ -68,7 +68,6 @@ class SpellTest {
                 new Participant(new Pseudonym("player2"), cleric)
         );
         game = Game.startedFrom(LobbyId.of("lobby1"), participants);
-        roller = StubDiceRoller.rolling(6, 3).andRolling(8, 5).andRolling(20, 10);
     }
 
     @Test
@@ -80,7 +79,8 @@ class SpellTest {
         spell.cast(mage, game, roller, context);
 
         assertThat(mage.currentMana()).isEqualTo(8); // 10 - 2
-        assertThat(goblin.currentHealth()).isEqualTo(4); // 7 - (3 + 3 Int mod)
+        // INT 16 = +3 mod, 1d6(3) + 3 = 6 damage, goblin 7 HP -> 1 HP
+        assertThat(goblin.currentHealth()).isEqualTo(1);
     }
 
     @Test
@@ -114,12 +114,13 @@ class SpellTest {
         var spell = new Spell(new Fireball());
         var context = CastContext.forAllEnemies(mage, List.of(goblin, orc), List.of(mage, cleric));
 
-        roller = StubDiceRoller.rolling(6, 4, 5);
+        // 2 creatures × 2d6 each = 4 d6 rolls: goblin(4,5), orc(2,3)
+        roller = StubDiceRoller.rolling(6, 4, 5, 2, 3);
         spell.cast(mage, game, roller, context);
 
         assertThat(mage.currentMana()).isEqualTo(6); // 10 - 4
-        // Goblin: 7 - (4 + 3) = 0
-        // Orc: 15 - (5 + 3) = 7
+        // Goblin: 7 - (4+5 + 3) = 7 - 12 = 0 (min 0)
+        // Orc: 15 - (2+3 + 3) = 15 - 8 = 7
         assertThat(goblin.currentHealth()).isEqualTo(0);
         assertThat(orc.currentHealth()).isEqualTo(7);
     }
@@ -130,11 +131,13 @@ class SpellTest {
         goblin.takeDamage(10); // Defeat goblin
         var context = CastContext.forAllEnemies(mage, List.of(goblin, orc), List.of(mage, cleric));
 
-        roller = StubDiceRoller.rolling(6, 4);
+        // Only orc is alive: 1 creature × 2d6 = 2 d6 rolls: orc(2,3)
+        roller = StubDiceRoller.rolling(6, 2, 3);
         spell.cast(mage, game, roller, context);
 
         assertThat(goblin.currentHealth()).isEqualTo(0); // Already defeated
-        assertThat(orc.currentHealth()).isEqualTo(8); // 15 - (4 + 3) = 8
+        // Orc: 15 - (2+3 + 3) = 15 - 8 = 7
+        assertThat(orc.currentHealth()).isEqualTo(7);
     }
 
     @Test
