@@ -55,7 +55,7 @@ class HeroInventoryResourceTest extends JerseyTest {
         LOBBY_REGISTRY = new LobbyRegistry();
         GAME_REGISTRY = new GameRegistry();
         ResourceConfig config = new ResourceConfig();
-        new HeroInstaller(HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY).install(config);
+        new HeroInstaller(HERO_CATALOGUE, HERO_CATALOGUE, EQUIP_CATALOGUE, PLAYERS, SESSIONS, LOBBY_REGISTRY, GAME_REGISTRY).install(config);
         config.register(new InvalidSessionExceptionMapper());
         config.register(new JsonbContextResolver());
         config.register(new FallbackExceptionMapper());

@@ -24,4 +24,8 @@ public final class ConnectedPlayerFinder {
                 .orElseThrow(InvalidSessionException::new);
         return players.findByEmail(email).orElseThrow(InvalidSessionException::new);
     }
+
+    public String findPlayerId(String token) {
+        return find(token).pseudonym().getValue();
+    }
 }

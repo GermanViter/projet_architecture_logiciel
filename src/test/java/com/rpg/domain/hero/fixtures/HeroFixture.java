@@ -229,7 +229,7 @@ public final class HeroFixture {
         );
     }
 
-    private static List<Characteristic> defaultStats(int strengthScore, int dexterityScore, int constitutionScore) {
+    public static List<Characteristic> defaultStats(int strengthScore, int dexterityScore, int constitutionScore) {
         return List.of(
                 new Characteristic(Characteristics.STRENGTH, strengthScore),
                 new Characteristic(Characteristics.DEXTERITY, dexterityScore),
@@ -238,6 +238,12 @@ public final class HeroFixture {
                 new Characteristic(Characteristics.WISDOM, 10),
                 new Characteristic(Characteristics.CHARISMA, 10)
         );
+    }
+
+    public static List<Characteristic> averageCharacteristics() {
+        return Arrays.stream(Characteristics.values())
+                .map(type -> new Characteristic(type, AVERAGE_SCORE))
+                .toList();
     }
 
     private static List<Characteristic> averageCharacteristicsWith(Characteristics chosenType, int score) {

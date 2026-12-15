@@ -9,8 +9,10 @@ import com.rpg.api.player.PlayerInstaller;
 import com.rpg.api.session.SessionInstaller;
 import com.rpg.domain.dice.DiceRoller;
 import com.rpg.domain.dice.RandomDiceRoller;
+import com.rpg.domain.hero.HeroRegistry;
 import com.rpg.infrastructure.equipment.StarterEquipmentCatalogue;
 import com.rpg.infrastructure.game.GameRegistry;
+import com.rpg.infrastructure.hero.CombinedHeroRepository;
 import com.rpg.infrastructure.hero.StarterHeroCatalogue;
 import com.rpg.infrastructure.lobby.LobbyRegistry;
 import com.rpg.infrastructure.player.PlayerRegistry;
@@ -32,15 +34,17 @@ public final class ApplicationContext {
         LobbyRegistry lobbyRegistry = new LobbyRegistry();
         var heroCatalogue = StarterHeroCatalogue.create();
         var equipmentCatalogue = StarterEquipmentCatalogue.create();
+        HeroRegistry heroRegistry = new HeroRegistry();
+        var allHeroes = new CombinedHeroRepository(heroCatalogue, heroRegistry);
         DiceRoller diceRoller = new RandomDiceRoller();
         new PlayerInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new SessionInstaller(playerRegistry, sessionRegistry).install(resourceConfig);
         new EquipmentInstaller(equipmentCatalogue, playerRegistry, sessionRegistry)
                 .install(resourceConfig);
-        new HeroInstaller(heroCatalogue, equipmentCatalogue, playerRegistry, sessionRegistry,
+        new HeroInstaller(allHeroes, heroRegistry, equipmentCatalogue, playerRegistry, sessionRegistry,
                 lobbyRegistry, gameRegistry, diceRoller)
                 .install(resourceConfig);
-        new LobbyInstaller(playerRegistry, sessionRegistry, heroCatalogue, gameRegistry, lobbyRegistry)
+        new LobbyInstaller(playerRegistry, sessionRegistry, allHeroes, gameRegistry, lobbyRegistry)
                 .install(resourceConfig);
         resourceConfig.register(new FallbackExceptionMapper());
         resourceConfig.register(new JsonbContextResolver());
