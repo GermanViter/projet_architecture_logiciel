@@ -52,6 +52,8 @@ public final class Hero {
     private int experience;
     private int maxHp;
     private int currentHp;
+    private int currentMana;
+    private int temporaryArmorClassBonus;
     private Weapon equippedWeapon;
     private Armor equippedArmor;
 
@@ -87,6 +89,8 @@ public final class Hero {
         this.equippedArmor = null;
         this.maxHp = initialMaxHp();
         this.currentHp = this.maxHp;
+        this.currentMana = maxMana();
+        this.temporaryArmorClassBonus = 0;
         if (addInitialEquipment && role != null) {
             for (Item item : role.initialEquipment()) {
                 if (!inventory.isFull()) {
@@ -109,6 +113,8 @@ public final class Hero {
         copy.level = this.level;
         copy.experience = this.experience;
         copy.maxHp = this.maxHp;
+        copy.currentMana = this.currentMana;
+        copy.temporaryArmorClassBonus = this.temporaryArmorClassBonus;
         for (Item item : this.getInventoryItems()) {
             if (!copy.inventory.isFull()) {
                 copy.addItem(item);
@@ -331,15 +337,45 @@ public final class Hero {
         return inventory.items();
     }
 
-    public int armorClass() {
-        int dexterityModifier = modifierOf(Characteristics.DEXTERITY);
-        return equippedArmor()
-                .map(armor -> armor.armorClass(dexterityModifier))
-                .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
-    }
-
     public int maxHp() {
         return maxHp;
+    }
+
+    public int maxMana() {
+        return role != null ? role.baseMana() : 0;
+    }
+
+    public int currentMana() {
+        return currentMana;
+    }
+
+    public void spendMana(int amount) {
+        if (amount <= 0) {
+            return;
+        }
+        this.currentMana = Math.max(0, this.currentMana - amount);
+    }
+
+    public void restoreMana() {
+        this.currentMana = maxMana();
+    }
+
+    public int armorClass() {
+        int dexterityModifier = modifierOf(Characteristics.DEXTERITY);
+        int baseArmorClass = equippedArmor()
+                .map(armor -> armor.armorClass(dexterityModifier))
+                .orElse(ArmorCategory.NONE.armorClass(dexterityModifier));
+        return baseArmorClass + temporaryArmorClassBonus;
+    }
+
+    public void addTemporaryArmorClassBonus(int bonus) {
+        if (bonus > 0) {
+            this.temporaryArmorClassBonus += bonus;
+        }
+    }
+
+    public void clearTemporaryArmorClassBonus() {
+        this.temporaryArmorClassBonus = 0;
     }
 
     private int modifierOf(Characteristics type) {
