@@ -67,7 +67,7 @@ class SpellTest {
                 new Participant(new Pseudonym("player1"), mage),
                 new Participant(new Pseudonym("player2"), cleric)
         );
-        game = Game.startedFrom(new LobbyId.of("lobby1"), participants);
+        game = Game.startedFrom(LobbyId.of("lobby1"), participants);
         roller = StubDiceRoller.rolling(6, 3).andRolling(8, 5).andRolling(20, 10);
     }
 
