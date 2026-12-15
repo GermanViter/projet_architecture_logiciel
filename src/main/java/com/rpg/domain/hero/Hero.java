@@ -244,6 +244,9 @@ public final class Hero {
     }
 
     public void heal(int amount) {
+        if (amount <= 0) {
+            return;
+        }
         this.currentHp = Math.min(maxHp(), this.currentHp + amount);
     }
 
@@ -287,13 +290,13 @@ public final class Hero {
         return ownerId;
     }
 
-    public HeroName name() {
-        return name;
-    }
     public boolean isOwnedBy(String playerId) {
         return ownerId.equals(playerId);
     }
 
+    public HeroName name() {
+        return name;
+    }
 
     public Species species() {
         return species;
@@ -372,10 +375,8 @@ public final class Hero {
         return baseArmorClass + temporaryArmorClassBonus;
     }
 
-    public void addTemporaryArmorClassBonus(int bonus) {
-        if (bonus > 0) {
-            this.temporaryArmorClassBonus += bonus;
-        }
+    public void grantTemporaryArmorClassBonus(int bonus) {
+        this.temporaryArmorClassBonus = Math.max(this.temporaryArmorClassBonus, bonus);
     }
 
     public void clearTemporaryArmorClassBonus() {

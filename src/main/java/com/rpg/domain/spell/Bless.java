@@ -31,7 +31,7 @@ public final class Bless implements SpellStrategy {
 
         for (Hero hero : alliedHeroes) {
             if (hero.currentHp() > 0) {
-                hero.addTemporaryArmorClassBonus(AC_BONUS);
+                hero.grantTemporaryArmorClassBonus(AC_BONUS);
             }
         }
     }

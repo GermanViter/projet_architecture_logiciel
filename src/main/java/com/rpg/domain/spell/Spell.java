@@ -23,7 +23,7 @@ public final class Spell {
         if (caster.currentMana() < manaCost()) {
             throw new InsufficientManaException(manaCost(), caster.currentMana());
         }
-        caster.spendMana(manaCost());
         strategy.cast(game, roller, context);
+        caster.spendMana(manaCost());
     }
 }

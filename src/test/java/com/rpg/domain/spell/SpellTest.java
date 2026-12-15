@@ -25,6 +25,12 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SpellTest {
+    private static final int D8_FACES = 8;
+    private static final int LOWEST_ROLL = 1;
+    private static final int LOWEST_CREATION_SCORE = 3;
+    private static final int WOUND = 5;
+    private static final int BLESS_AC_BONUS = 1;
+    private static final int AVERAGE_SCORE = 10;
 
     private Hero mage;
     private Hero cleric;
@@ -217,5 +223,49 @@ class SpellTest {
 
         assertThat(mage.armorClass()).isEqualTo(mageBaseAc); // No bonus for defeated
         assertThat(cleric.armorClass()).isEqualTo(clericBaseAc + 1); // Bonus applied
+    }
+
+    @Test
+    void cast_strategyRefusesTheContext_keepsCasterMana() {
+        var spell = new Spell(new MagicMissile());
+        var context = CastContext.forAllEnemies(mage, List.of(goblin), List.of(mage, cleric));
+        int manaBefore = mage.currentMana();
+
+        assertThrows(IllegalArgumentException.class, () -> spell.cast(mage, game, roller, context));
+
+        assertThat(mage.currentMana()).isEqualTo(manaBefore);
+    }
+
+    @Test
+    void heal_casterWithLowestWisdomRollsLowest_neverLowersTargetHp() {
+        Hero clumsyCleric = aClericWithWisdom(LOWEST_CREATION_SCORE);
+        cleric.takeDamage(WOUND);
+        int hpBefore = cleric.currentHp();
+        var spell = new Spell(new Heal());
+        var context = CastContext.forSingleAlly(clumsyCleric, List.of(goblin), List.of(clumsyCleric, cleric), cleric);
+
+        spell.cast(clumsyCleric, game, StubDiceRoller.rolling(D8_FACES, LOWEST_ROLL), context);
+
+        assertThat(cleric.currentHp()).isEqualTo(hpBefore);
+    }
+
+    @Test
+    void bless_castTwiceOnTheSameAllies_doesNotStackTheBonus() {
+        var spell = new Spell(new Bless());
+        var context = CastContext.forAllAllies(cleric, List.of(goblin), List.of(mage, cleric));
+        int mageBaseAc = mage.armorClass();
+
+        spell.cast(cleric, game, roller, context);
+        cleric.restoreMana();
+        spell.cast(cleric, game, roller, context);
+
+        assertThat(mage.armorClass()).isEqualTo(mageBaseAc + BLESS_AC_BONUS);
+    }
+
+    private static Hero aClericWithWisdom(int wisdom) {
+        var characteristics = java.util.Arrays.stream(Characteristics.values())
+                .map(type -> new Characteristic(type, type == Characteristics.WISDOM ? wisdom : AVERAGE_SCORE))
+                .toList();
+        return new Hero(new HeroName("Clumsy"), Species.HUMAN, characteristics, new Cleric());
     }
 }
