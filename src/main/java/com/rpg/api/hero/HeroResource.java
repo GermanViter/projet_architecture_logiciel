@@ -12,6 +12,8 @@ import com.rpg.application.hero.ListHeroesUseCase;
 import com.rpg.application.session.ConnectedPlayerFinder;
 import com.rpg.domain.hero.characteristics.Characteristics;
 import com.rpg.domain.hero.role.CharacterRole;
+import com.rpg.domain.hero.role.Cleric;
+import com.rpg.domain.hero.role.Mage;
 import com.rpg.domain.hero.role.Ranger;
 import com.rpg.domain.hero.role.Warrior;
 import com.rpg.domain.hero.species.Species;
@@ -33,11 +35,19 @@ import jakarta.ws.rs.core.UriBuilder;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 @Path("/heroes")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public final class HeroResource {
+    private static final Map<String, Supplier<CharacterRole>> ROLES = Map.of(
+            "WARRIOR", Warrior::new,
+            "RANGER", Ranger::new,
+            "MAGE", Mage::new,
+            "CLERIC", Cleric::new
+    );
 
     private final CreateHeroUseCase createHeroUseCase;
     private final ListHeroesUseCase listHeroes;
@@ -98,7 +108,7 @@ public final class HeroResource {
         try {
             return Species.valueOf(species.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid species: " + species);
+            throw new InvalidHeroParameterException("species", species);
         }
     }
 
@@ -112,15 +122,13 @@ public final class HeroResource {
         try {
             return Characteristics.valueOf(ability.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid ability: " + ability);
+            throw new InvalidHeroParameterException("ability", ability);
         }
     }
 
     private CharacterRole parseRole(String role) {
-        return switch (role.toUpperCase(Locale.ROOT)) {
-            case "WARRIOR" -> new Warrior();
-            case "RANGER" -> new Ranger();
-            default -> throw new IllegalArgumentException("Invalid role: " + role);
-        };
+        return Optional.ofNullable(ROLES.get(role.toUpperCase(Locale.ROOT)))
+                .map(Supplier::get)
+                .orElseThrow(() -> new InvalidHeroParameterException("role", role));
     }
 }
