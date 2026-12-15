@@ -3,11 +3,8 @@ package com.rpg.application.hero;
 import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.characteristics.Characteristic;
 import com.rpg.domain.hero.characteristics.Characteristics;
-import com.rpg.domain.item.Armor;
-import com.rpg.domain.item.Equipment;
 import com.rpg.domain.item.EquipmentRepository;
 import com.rpg.domain.item.Item;
-import com.rpg.domain.item.Weapon;
 
 import java.util.List;
 import java.util.Locale;
@@ -59,7 +56,7 @@ public record HeroDetailsOutput(
     public record EquipmentRefOutput(String id, String name) {}
 
     public static HeroDetailsOutput from(Hero hero, EquipmentRepository equipmentRepository) {
-        List<Equipment> catalogue = equipmentRepository.findAll();
+        CatalogueEquipmentResolver catalogue = new CatalogueEquipmentResolver(equipmentRepository.findAll());
 
         EquipmentRefOutput weaponRef = hero.equippedWeapon()
                 .map(w -> toRef(w, catalogue))
@@ -89,31 +86,7 @@ public record HeroDetailsOutput(
         );
     }
 
-    private static EquipmentRefOutput toRef(Item item, List<Equipment> catalogue) {
-        Equipment matched = catalogue.stream()
-                .filter(eq -> eq.item().equals(item) || isEnglishStarterMatch(item, eq.item()))
-                .findFirst()
-                .orElse(null);
-
-        String id = matched != null ? matched.id().value() : fallbackId(item);
-        return new EquipmentRefOutput(id, item.getName());
-    }
-
-    private static boolean isEnglishStarterMatch(Item item, Item catalogueItem) {
-        if (item instanceof Weapon && catalogueItem instanceof Weapon) {
-            return "Long Sword".equalsIgnoreCase(item.getName())
-                    && "Épée longue".equalsIgnoreCase(catalogueItem.getName());
-        }
-        if (item instanceof Armor && catalogueItem instanceof Armor) {
-            boolean matchesMesh = "Mesh Armor".equalsIgnoreCase(item.getName());
-            boolean matchesChainmailArmour = "Chainmail Armour".equalsIgnoreCase(item.getName());
-            return (matchesMesh || matchesChainmailArmour)
-                    && "Armure de mailles".equalsIgnoreCase(catalogueItem.getName());
-        }
-        return false;
-    }
-
-    private static String fallbackId(Item item) {
-        return item.getName().toLowerCase(Locale.ROOT).replace(' ', '-');
+    private static EquipmentRefOutput toRef(Item item, CatalogueEquipmentResolver catalogue) {
+        return new EquipmentRefOutput(catalogue.resolve(item).id().value(), item.getName());
     }
 }

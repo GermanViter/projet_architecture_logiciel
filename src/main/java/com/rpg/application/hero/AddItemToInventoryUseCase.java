@@ -5,7 +5,6 @@ import com.rpg.domain.hero.Hero;
 import com.rpg.domain.hero.HeroId;
 import com.rpg.domain.hero.HeroRepository;
 import com.rpg.domain.hero.exceptions.HeroNotFoundException;
-import com.rpg.domain.hero.exceptions.HeroNotOwnedByPlayerException;
 import com.rpg.domain.game.GameRepository;
 import com.rpg.domain.item.Equipment;
 import com.rpg.domain.item.EquipmentId;
@@ -14,17 +13,13 @@ import com.rpg.domain.item.Item;
 import com.rpg.domain.item.exceptions.EquipmentNotFoundException;
 import com.rpg.domain.lobby.LobbyRepository;
 import com.rpg.domain.player.Player;
-import com.rpg.domain.player.Pseudonym;
 
-import java.util.Optional;
-import java.util.function.Predicate;
 
 public final class AddItemToInventoryUseCase {
     private final ConnectedPlayerFinder connectedPlayers;
     private final HeroRepository heroes;
     private final EquipmentRepository equipment;
-    private final LobbyRepository lobbies;
-    private final GameRepository games;
+    private final HeroAccessPolicy heroAccess;
 
     public AddItemToInventoryUseCase(ConnectedPlayerFinder connectedPlayers,
                                      HeroRepository heroes,
@@ -34,8 +29,7 @@ public final class AddItemToInventoryUseCase {
         this.connectedPlayers = connectedPlayers;
         this.heroes = heroes;
         this.equipment = equipment;
-        this.lobbies = lobbies;
-        this.games = games;
+        this.heroAccess = new HeroAccessPolicy(lobbies, games);
     }
 
     public HeroInventoryOutput execute(AddItemToInventoryCommand command) {
@@ -51,7 +45,7 @@ public final class AddItemToInventoryUseCase {
             Hero hero = heroes.findById(heroId)
                     .orElseThrow(() -> new HeroNotFoundException(heroId));
 
-            ensurePlayerOwnsHero(player.pseudonym(), hero);
+            heroAccess.ensureCanActOn(player.pseudonym(), hero);
 
             hero.addItem(equip.item());
             heroes.save(hero);
@@ -61,27 +55,10 @@ public final class AddItemToInventoryUseCase {
         return buildOutput(updatedHero);
     }
 
-    private void ensurePlayerOwnsHero(Pseudonym player, Hero hero) {
-        boolean ownsDirectly = player.getValue().equals(hero.ownerId());
-        boolean inLobbyOrGame = hasSelectedInALobby(player, hero.id()) || playsInAGame(player, hero.id());
-        if (!ownsDirectly && !inLobbyOrGame) {
-            throw new HeroNotOwnedByPlayerException();
-        }
-    }
-
-    private boolean hasSelectedInALobby(Pseudonym player, HeroId heroId) {
-        return lobbies.findAll().stream()
-                .anyMatch(lobby -> lobby.hasPlayerSelectedHero(player, heroId));
-    }
-
-    private boolean playsInAGame(Pseudonym player, HeroId heroId) {
-        return games.findAll().stream()
-                .anyMatch(game -> game.hasPlayerPlayingHero(player, heroId));
-    }
-
     private HeroInventoryOutput buildOutput(Hero hero) {
+        CatalogueEquipmentResolver resolver = new CatalogueEquipmentResolver(equipment.findAll());
         var items = hero.getInventoryItems().stream()
-                .map(this::findMatchingEquipment)
+                .map(resolver::resolve)
                 .map(this::toOutput)
                 .toList();
 
@@ -90,22 +67,6 @@ public final class AddItemToInventoryUseCase {
                 hero.name().getName(),
                 hero.level(),
                 items);
-    }
-
-    private Equipment findMatchingEquipment(Item item) {
-        return findCatalogueEntry(catalogued -> catalogued.equals(item))
-                .or(() -> findCatalogueEntry(item::isSameKindAs))
-                .orElseGet(() -> syntheticEquipment(item));
-    }
-
-    private Optional<Equipment> findCatalogueEntry(Predicate<Item> matches) {
-        return equipment.findAll().stream()
-                .filter(entry -> matches.test(entry.item()))
-                .findFirst();
-    }
-
-    private Equipment syntheticEquipment(Item item) {
-        return new Equipment(new EquipmentId("unknown-" + item.getName().toLowerCase().replace(" ", "-")), item);
     }
 
     private HeroInventoryOutput.InventoryItemOutput toOutput(Equipment equipment) {
